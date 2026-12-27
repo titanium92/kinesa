@@ -450,9 +450,10 @@ function dicParse(txt,conAp){
  const NEXO=new Set(['de','del','la','el','las','los','numero','nro','n','num','no','en','nmero']);const sing=x=>x.length>4&&x.endsWith('es')?[x,x.slice(0,-2),x.slice(0,-1)]:x.endsWith('s')?[x,x.slice(0,-1)]:[x];
  const AREAS=LAY().map(a=>({a,keys:new Set(sinT(a.u+' '+a.n).split(/[\s.-]+/).filter(x=>x&&!NEXO.has(x)).flatMap(sing)),ls:LUGS().filter(x=>x.a.id===a.id)}));
  const esClave=(ar,x)=>sing(x).some(v=>ar.keys.has(v));const esTer=x=>DTER.some(([r])=>r.test(x));
- const tipo=w.map(()=>'w');let lug=null;const T=[];
- for(let i=0;i<w.length;i++){const k=w[i];
-  if(!lug){let mejor=null;for(const ar of AREAS){if(!esClave(ar,k))continue;if(esTer(k))continue;let j=i+1,sc=1;while(j<w.length&&(esClave(ar,w[j])||NEXO.has(w[j]))&&!/^\d+$/.test(w[j])){if(esClave(ar,w[j]))sc++;j++}
+ const LUGW=new Set(['lugar','espacio','sector','ubicacion','ubicado','ubicada','va']);const tipo=w.map(()=>'w');let lug=null;const T=[];
+ for(let i=0;i<w.length;i++){const k=w[i];if(LUGW.has(k)){tipo[i]='f';continue}
+  const trasLug=(()=>{for(let q=i-1;q>=0&&q>=i-3;q--){if(LUGW.has(w[q]))return true;if(!NEXO.has(w[q]))return false}return false})();
+  if(!lug){let mejor=null;for(const ar of AREAS){if(!esClave(ar,k))continue;if(esTer(k)&&!trasLug)continue;let j=i+1,sc=1;while(j<w.length&&(esClave(ar,w[j])||NEXO.has(w[j]))&&!/^\d+$/.test(w[j])){if(esClave(ar,w[j]))sc++;j++}
     const uno=ar.ls.length===1&&ar.ls[0].t==='c';
     if(!uno&&/^\d+$/.test(w[j]||'')){const o=ar.ls.find(x=>x.num===w[j]);let f2=j;while(f2+1<w.length&&(esClave(ar,w[f2+1])||NEXO.has(w[f2+1]))&&!esTer(w[f2+1])){f2++;if(esClave(ar,w[f2]))sc++}if(o&&(!mejor||sc>mejor.sc))mejor={sc,l:o.l,fin:f2}}
     else if(uno&&(!mejor||sc>mejor.sc))mejor={sc,l:ar.ls[0].l,fin:j-1}}
@@ -677,7 +678,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='83';
+const KVER='84';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
