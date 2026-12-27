@@ -494,9 +494,10 @@ function armarHoja(){const ya=new Set(hP.ter.filter(t=>!t.saq).map(t=>t.n));
 $('hOtro').oninput=()=>{const v=parseFloat($('hOtro').value);$('hHora').value='';hM=v>0?Math.min(v,240):null;armarHoja()};
 $('hHora').oninput=()=>{const [h,m]=$('hHora').value.split(':').map(Number);$('hOtro').value='';if(isNaN(h)){hM=null}else{const d=new Date(ahora());d.setHours(h,m,0,0);if(d<ahora()-60000)d.setDate(d.getDate()+1);hM=Math.max(1,(d-ahora())/60000)}armarHoja()};
 // "Lo que sigue": terapias anotadas para después, sin tiempo corriendo (p.sig)
-const empezarSig=(p,x)=>{p.sig=(p.sig||[]).filter(y=>y!==x);if(!p.sig.length)delete p.sig;p.ter.push({n:x.n,ini:ahora(),min:x.min||0,av:0,saq:0});if(x.n==='Magneto'&&p.lug!=='Magneto'&&lugInfo('Magneto')){p.lugAnt=p.lug||null;p.lug='Magneto'}};
+const autoSacar=p=>{let n=[];p.ter.forEach(t=>{if(!t.saq&&t.min&&resto(t)<=0){t.saq=ahora();n.push(t.n)}});if(n.length)salioMag(p);return n};
+const empezarSig=(p,x)=>{autoSacar(p);p.sig=(p.sig||[]).filter(y=>y!==x);if(!p.sig.length)delete p.sig;p.ter.push({n:x.n,ini:ahora(),min:x.min||0,av:0,saq:0});if(x.n==='Magneto'&&p.lug!=='Magneto'&&lugInfo('Magneto')){p.lugAnt=p.lug||null;p.lug='Magneto'}};
 $('hSig').onclick=()=>{if(!hT)return;(hP.sig=hP.sig||[]).push({n:hT,min:hM||0});guardar();toast('⏭ Anotado para después: '+hT);hT=null;$('hOtro').value='';$('hHora').value='';$('hoja').classList.remove('on');render()};
-$('hAdd').onclick=()=>{if(!hT)return;hP.ter.push({n:hT,ini:ahora(),min:hM||0,av:0,saq:0});if(hT==='Magneto'&&hP.lug!=='Magneto'&&lugInfo('Magneto')){hP.lugAnt=hP.lug||null;hP.lug='Magneto'}guardar();toast('✓ '+hT+' a '+hP.ap);hT=null;$('hOtro').value='';$('hHora').value='';$('hoja').classList.remove('on');render()};
+$('hAdd').onclick=()=>{if(!hT)return;const sac=autoSacar(hP);if(sac.length)setTimeout(()=>toast('✓ '+sac.join(', ')+' quedó como realizada'),1300);hP.ter.push({n:hT,ini:ahora(),min:hM||0,av:0,saq:0});if(hT==='Magneto'&&hP.lug!=='Magneto'&&lugInfo('Magneto')){hP.lugAnt=hP.lug||null;hP.lug='Magneto'}guardar();toast('✓ '+hT+' a '+hP.ap);hT=null;$('hOtro').value='';$('hHora').value='';$('hoja').classList.remove('on');render()};
 $('hListo').onclick=()=>{$('hoja').classList.remove('on');render()};
 $('hoja').onclick=e=>{if(e.target.id==='hoja')$('hListo').onclick()};
 // ---- acciones
