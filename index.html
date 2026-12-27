@@ -233,6 +233,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
   <div class="res"><div><b id="rTot">0</b><span>pacientes</span></div><div><b id="rAct">0</b><span>sin evolucionar</span></div><div><b id="rProm">–</b><span>min promedio</span></div></div>
   <div class="lista" id="lHist"></div>
   <button class="btn" id="bNom" style="flex:none;padding:10px;text-align:left"></button>
+  <div id="verK" style="text-align:center;font-size:11px;color:#9fb3b1;font-weight:700"></div>
   <div class="fila" style="flex:none"><button class="btn" id="bAvis" style="flex:1.3;padding:11px">Activar avisos</button><button class="btn" id="bSync" style="flex:1;padding:11px">Mi grupo</button></div>
   <input type="checkbox" id="cBox" hidden>
   <div class="fila"><button class="btn" style="flex:1" id="bCopiar"><svg class="ki"><use href="img/iconos.svg#copiar"/></svg> Copiar resumen</button><button class="btn" style="flex:1;background:#fde4e4;color:var(--r)" id="bNueva"><svg class="ki"><use href="img/iconos.svg#borrar"/></svg> Nueva jornada</button></div>
@@ -438,14 +439,14 @@ const NUMW={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8
 const DTER=[[/^(onda|ondas|ondacorta|diatermia)$/,'Onda corta',1],[/^(tens|tenz|tems|ten|tes|tenss|electro|electros|electrodo|electrodos|electroestimulacion|electroestimulador|estimulador|corriente|corrientes)$/,'TENS'],[/^(magneto|magnetoterapia|magnetos|magnetico)$/,'Magneto'],[/^(infrarrojo|infrarojo|infra|infrarrojos|lampara|lamparita)$/,'Infrarrojo',2],[/^(criogeno|crio|crioterapia|hielo|frio)$/,'Criógeno'],[/^(gym|gim|gimnasio|yim|jim|gimnacio)$/,'Gym'],[/^(bici|bicicleta|bicis)$/,'Bicicleta'],[/^(cinta|caminadora)$/,'Cinta']];
 const RELL=new Set(['paciente','ingresar','ingreso','ingresa','nuevo','nueva','el','la','senor','senora','sr','sra','agregar','anota','anotar','apellido','con','en','y','despues','luego','sigue','mas','a','al','de','por','minutos','minuto','min','mins','hace','hacer','que','le','lo','va','pone','poner','ponele','arranca','primero','para','tiene','hoy','ahora','vino','llego','entra','entro','esta','y','e','despues','sesion','terapia','terapias']);
 function dicParse(txt,conAp){
- const ow0=txt.replace(/[,.;:!?¿¡«»"]/g,' ').split(/\s+/).filter(Boolean),w=[],ow=[];
+ const ow0=txt.replace(/[°º#]/g,' ').replace(/([a-záéíóúñ])(\d)/gi,'$1 $2').replace(/(\d)([a-záéíóúñ])/gi,'$1 $2').replace(/[,.;:!?¿¡«»"]/g,' ').split(/\s+/).filter(Boolean),w=[],ow=[];
  for(let i=0;i<ow0.length;i++){const a=sinT(ow0[i]),b=sinT(ow0[i+1]||''),c=sinT(ow0[i+2]||'');
   if(a==='media'&&b==='hora'){w.push('30');ow.push('30');i++;continue}
   if((a==='veinte'||a==='cuarenta')&&b==='y'&&c==='cinco'){w.push(a==='veinte'?'25':'45');ow.push('');i+=2;continue}
   w.push(NUMW[a]!=null?String(NUMW[a]):a);ow.push(ow0[i])}
  // 1º marcamos cada palabra: lugar, terapia, número o nombre — en cualquier orden
  // lugares: cualquier espacio que armó la clínica («mesa de mano 2», «mesa mano 2», «box 5», «pileta», «sala de espera»)
- const NEXO=new Set(['de','del','la','el','las','los','numero','nro','n','num']);const sing=x=>x.length>4&&x.endsWith('es')?[x,x.slice(0,-2),x.slice(0,-1)]:x.endsWith('s')?[x,x.slice(0,-1)]:[x];
+ const NEXO=new Set(['de','del','la','el','las','los','numero','nro','n','num','no','en','nmero']);const sing=x=>x.length>4&&x.endsWith('es')?[x,x.slice(0,-2),x.slice(0,-1)]:x.endsWith('s')?[x,x.slice(0,-1)]:[x];
  const AREAS=LAY().map(a=>({a,keys:new Set(sinT(a.u+' '+a.n).split(/[\s.-]+/).filter(x=>x&&!NEXO.has(x)).flatMap(sing)),ls:LUGS().filter(x=>x.a.id===a.id)}));
  const esClave=(ar,x)=>sing(x).some(v=>ar.keys.has(v));const esTer=x=>DTER.some(([r])=>r.test(x));
  const tipo=w.map(()=>'w');let lug=null;const T=[];
@@ -671,6 +672,11 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
+const KVER='82';
+// si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
+async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
+ try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});setInterval(()=>{if(!document.hidden)chkVer()},300000);try{setTimeout(()=>{const v=document.getElementById('verK');if(v)v.textContent='Kinesa · versión '+KVER},0)}catch(e){}
 function nomUI(){$('hNom').innerHTML=KINE?avatarN(KINE)+'<span class="hn">'+esc(tituloN(KINE))+'</span>'+(YO&&YO.grupo?'<span class="hg">'+esc(typeof YO.grupo==='string'?YO.grupo:(YO.grupo.nombre||''))+'</span>':''):'';$('bNom').innerHTML=avatarN(KINE||'—','avc')+' <b>'+esc(tituloN(KINE)||'—')+'</b>'+(YO&&YO.usuario?' <span style="font-weight:600;color:var(--g)">· '+esc(YO.usuario)+(YO.clinica?' · '+esc(YO.clinica.nombre):'')+'</span>':'')+'<span style="float:right;color:var(--r)">Cerrar sesión</span>';$('syNom').value=KINE}
 let salK=0;$('bNom').onclick=()=>{if(ahora()-salK>3000){salK=ahora();toast('Tocá de nuevo para cerrar sesión (se borra la lista de este celu)');return}api('auth.php?a=salir').catch(()=>{});cuentaFuera('')};
 $('nOk').onclick=()=>{const v=$('nIn').value.trim().toUpperCase().slice(0,20);if(!v){toast('Escribí tu nombre');return}fijarKine(v);$('nomO').classList.remove('on');$('nIn').blur();nomUI();latir();toast('Hola '+v)};
