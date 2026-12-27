@@ -218,6 +218,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 @keyframes finB{50%{background:#b8321f}}
 .fc.fin{animation:none!important;background:#fdeeec!important;box-shadow:inset 0 0 0 2.5px #d64533,0 3px 10px #d6453322!important}
 .fc.fin .fn{color:#a8281a}.fc.fin::after{content:"";position:absolute;right:0;top:0;border-width:0 20px 20px 0;border-style:solid;border-color:transparent #d64533 transparent transparent}
+.dlisto{border:0;background:var(--v);color:#fff;font-weight:800;border-radius:10px;padding:9px 13px;display:none}#dicO.esc .dlisto{display:block}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -245,7 +246,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
  <button data-t="jor"><b><svg class="ki"><use href="img/iconos.svg#config"/></svg></b>Config</button>
 </nav>
 <div class="ov" id="dicO"><div class="h">
- <div class="dich"><button class="micg" id="dMic"><svg class="ki"><use href="img/iconos.svg#mic"/></svg></button><div><div id="dEst" class="dest">Escuchando…</div><div id="dTxt" class="dtxt"></div></div></div>
+ <div class="dich"><button class="micg" id="dMic"><svg class="ki"><use href="img/iconos.svg#mic"/></svg></button><div style="flex:1"><div id="dEst" class="dest">Escuchando…</div><div id="dTxt" class="dtxt"></div></div><button class="dlisto" id="dListo">Listo</button></div>
  <div id="dPrev"></div>
  <div class="fila"><button class="btn" style="flex:1;padding:13px" id="dCanc">Cancelar</button><button class="grande" style="flex:2;margin:0" id="dOk" disabled>✓ Confirmar</button></div>
 </div></div>
@@ -443,10 +444,17 @@ function dicParse(txt,conAp){
   if((a==='veinte'||a==='cuarenta')&&b==='y'&&c==='cinco'){w.push(a==='veinte'?'25':'45');ow.push('');i+=2;continue}
   w.push(NUMW[a]!=null?String(NUMW[a]):a);ow.push(ow0[i])}
  // 1º marcamos cada palabra: lugar, terapia, número o nombre — en cualquier orden
- const unid=LUGS().map(x=>({x,u:sinT(x.a.u).split(/\s+/)[0],n:x.num}));const tipo=w.map(()=>'w');let lug=null;const T=[];
+ // lugares: cualquier espacio que armó la clínica («mesa de mano 2», «mesa mano 2», «box 5», «pileta», «sala de espera»)
+ const NEXO=new Set(['de','del','la','el','las','los','numero','nro','n','num']);const sing=x=>x.length>4&&x.endsWith('es')?[x,x.slice(0,-2),x.slice(0,-1)]:x.endsWith('s')?[x,x.slice(0,-1)]:[x];
+ const AREAS=LAY().map(a=>({a,keys:new Set(sinT(a.u+' '+a.n).split(/[\s.-]+/).filter(x=>x&&!NEXO.has(x)).flatMap(sing)),ls:LUGS().filter(x=>x.a.id===a.id)}));
+ const esClave=(ar,x)=>sing(x).some(v=>ar.keys.has(v));const esTer=x=>DTER.some(([r])=>r.test(x));
+ const tipo=w.map(()=>'w');let lug=null;const T=[];
  for(let i=0;i<w.length;i++){const k=w[i];
-  const ul=unid.filter(o=>o.u===k||o.u+'s'===k||o.u+'es'===k);
-  if(ul.length&&w[i+1]&&/^\d+$/.test(w[i+1])){const o=ul.find(o=>o.n===w[i+1]);if(o){lug=o.x.l;tipo[i]=tipo[i+1]='l';i++;continue}}
+  if(!lug){let mejor=null;for(const ar of AREAS){if(!esClave(ar,k))continue;if(esTer(k))continue;let j=i+1,sc=1;while(j<w.length&&(esClave(ar,w[j])||NEXO.has(w[j]))&&!/^\d+$/.test(w[j])){if(esClave(ar,w[j]))sc++;j++}
+    const uno=ar.ls.length===1&&ar.ls[0].t==='c';
+    if(!uno&&/^\d+$/.test(w[j]||'')){const o=ar.ls.find(x=>x.num===w[j]);let f2=j;while(f2+1<w.length&&(esClave(ar,w[f2+1])||NEXO.has(w[f2+1]))&&!esTer(w[f2+1])){f2++;if(esClave(ar,w[f2]))sc++}if(o&&(!mejor||sc>mejor.sc))mejor={sc,l:o.l,fin:f2}}
+    else if(uno&&(!mejor||sc>mejor.sc))mejor={sc,l:ar.ls[0].l,fin:j-1}}
+   if(mejor){lug=mejor.l;for(let q=i;q<=mejor.fin;q++)tipo[q]='l';i=mejor.fin;continue}}
   if(k==='infra'&&w[i+1]==='rojo'){T.push({i,n:'Infrarrojo'});tipo[i]=tipo[i+1]='t';i++;continue}
   const m=DTER.find(([r])=>r.test(k));if(m){tipo[i]='t';if(TER.includes(m[1]))T.push({i,n:m[1]});if(m[2]===1&&(w[i+1]==='corta'||w[i+1]==='cortas')){tipo[i+1]='t';i++}continue}
   if(/^\d+$/.test(k))tipo[i]='n';else if(RELL.has(k))tipo[i]='f'}
@@ -465,18 +473,27 @@ function dicPrev(){const r=dRes;if(!r){$('dPrev').innerHTML='';$('dOk').disabled
   h+=`<div class="dfila"><span>Lugar</span><b>${r.lug?esc(nomL(r.lug))+(ocupado(r.lug)?' <em class="docu">ocupado · queda sin lugar</em>':''):'<span class="mut">sin lugar (lo elegís después)</span>'}</b></div>`}
  h+=r.ters.length?'<div class="dters">'+r.ters.map((x,i)=>`<div class="dter${i===0&&!ya?' ya':''}"><em>${i+1}</em>${ico(x.n)} <b>${esc(x.n)}</b>${x.min?` <span>${x.min}'</span>`:''}<small>${i===0&&!ya?'arranca ya':'sigue'}</small></div>`).join('')+'</div>':'<div class="mut" style="margin:8px 2px">No escuché ninguna terapia (podés agregarlas después).</div>';
  $('dPrev').innerHTML=h;const a=$('dAp');const ok=()=>{$('dOk').disabled=dModo==='ing'?!(a&&a.value.trim()):!r.ters.length};if(a)a.oninput=ok;ok()}
-function dicEscuchar(){if(!SRec)return;try{dRec&&dRec.abort()}catch(e){}
- const rec=new SRec();dRec=rec;rec.lang='es-AR';rec.interimResults=true;rec.maxAlternatives=1;rec.continuous=false;let fin='';
- $('dicO').classList.add('on','esc');$('dEst').textContent='Escuchando… hablá tranquilo';$('dTxt').textContent='';$('dPrev').innerHTML='';$('dOk').disabled=true;
- rec.onresult=e=>{let tmp='';fin='';for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}$('dTxt').textContent='«'+(fin+tmp).trim()+'»'};
- rec.onerror=e=>{$('dicO').classList.remove('esc');$('dEst').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Permití el micrófono para dictar':e.error==='no-speech'?'No te escuché. Tocá el micrófono y probá de nuevo':'No se pudo escuchar. Probá de nuevo'};
- rec.onend=()=>{$('dicO').classList.remove('esc');const txt=fin||($('dTxt').textContent||'').replace(/[«»]/g,'');if(!txt.trim())return;$('dEst').textContent='Esto entendí:';dRes=dicParse(txt,dModo==='ing');dicPrev()};
+// escucha con pausas: sigue escuchando hasta que tocás «Listo» o te quedás callado unos segundos
+let dAcc='',dParc='',dUlt=0,dFin=0,dTim=null;
+function dicMostrar(){$('dTxt').textContent=(dAcc+' '+dParc).trim()?'«'+(dAcc+' '+dParc).trim()+'»':''}
+function dicTerminar(){dFin=1;clearInterval(dTim);try{dRec&&dRec.stop()}catch(e){}$('dicO').classList.remove('esc');$('dMic').title='Volver a dictar';
+ const txt=(dAcc+' '+dParc).trim();if(!txt){$('dEst').textContent='No te escuché. Tocá el micrófono y probá de nuevo';return}
+ $('dEst').textContent='Esto entendí:';dRes=dicParse(txt,dModo==='ing');dicPrev()}
+function dicRec(){const rec=new SRec();dRec=rec;rec.lang='es-AR';rec.interimResults=true;rec.maxAlternatives=1;rec.continuous=true;
+ rec.onresult=e=>{let f='',p='';for(let k=e.resultIndex;k<e.results.length;k++){const x=e.results[k];if(x.isFinal)f+=' '+x[0].transcript;else p+=' '+x[0].transcript}f=f.trim();if(f&&!dAcc.endsWith(f))dAcc=(dAcc+' '+f).trim();dParc=p.trim();dUlt=Date.now();dicMostrar()};
+ rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){dFin=1;clearInterval(dTim);$('dicO').classList.remove('esc');$('dEst').textContent='Permití el micrófono para dictar'}};
+ rec.onend=()=>{if(dParc){dAcc=(dAcc+' '+dParc).trim();dParc=''}if(dFin||dRec!==rec)return;
+  // el celu corta solo al primer silencio: si no pasó mucho, vuelve a escuchar y suma lo que digas
+  if(Date.now()-dUlt<4500){try{dicRec()}catch(e){dicTerminar()}}else dicTerminar()};
  try{rec.start()}catch(e){$('dEst').textContent='No se pudo usar el micrófono'}}
+function dicEscuchar(){if(!SRec)return;dFin=0;try{dRec&&dRec.abort()}catch(e){}dAcc='';dParc='';dUlt=Date.now();
+ $('dicO').classList.add('on','esc');$('dEst').innerHTML='Escuchando… hablá tranquilo, podés hacer pausas';$('dTxt').textContent='';$('dPrev').innerHTML='';$('dOk').disabled=true;$('dMic').title='Listo';
+ clearInterval(dTim);dTim=setInterval(()=>{if(!dFin&&Date.now()-dUlt>6000)dicTerminar()},500);dicRec()}
 function dicAbrir(modo,p){dModo=modo;dPac=p||null;dRes=null;if(modo==='ing')$('ingO').classList.remove('on');else $('hoja').classList.remove('on');dicEscuchar()}
-function dicCerrar(){try{dRec&&dRec.abort()}catch(e){}$('dicO').classList.remove('on','esc')}
+function dicCerrar(){dFin=1;clearInterval(dTim);try{dRec&&dRec.abort()}catch(e){}$('dicO').classList.remove('on','esc')}
 if(SRec){$('bDic').hidden=false;$('bDicH').hidden=false}
-$('bDic').onclick=()=>dicAbrir('ing');$('bDicH').onclick=()=>dicAbrir('hoja',hP);$('dMic').onclick=()=>dicEscuchar();
-$('dCanc').onclick=dicCerrar;$('dicO').onclick=e=>{if(e.target.id==='dicO')dicCerrar()};
+$('bDic').onclick=()=>dicAbrir('ing');$('bDicH').onclick=()=>dicAbrir('hoja',hP);$('dMic').onclick=()=>{if($('dicO').classList.contains('esc'))dicTerminar();else dicEscuchar()};
+$('dCanc').onclick=dicCerrar;$('dListo').onclick=()=>dicTerminar();$('dicO').onclick=e=>{if(e.target.id==='dicO')dicCerrar()};
 $('dOk').onclick=()=>{const r=dRes;if(!r)return;let p=dPac;
  if(dModo==='ing'){const ap=($('dAp').value||'').trim().toUpperCase();if(!ap)return;p={id:ahora()*100+Math.floor(Math.random()*100),k:KINE||undefined,ap,lug:r.lug&&!ocupado(r.lug)?r.lug:null,lleg:ahora(),sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)]}
  if(!p)return;const ya=p.ter.some(t=>!t.saq);r.ters.forEach((x,i)=>{if(i===0&&!ya)empezarSig(p,x);else(p.sig=p.sig||[]).push({n:x.n,min:x.min})});
