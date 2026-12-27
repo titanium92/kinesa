@@ -1,0 +1,308 @@
+<?php
+// Kinesa · SUPERADMIN (con contraseña propia, sin Steam). Se abre en https://kinesa.online/admin.php
+declare(strict_types=1);
+require __DIR__ . '/lib.php';
+// ---- acceso propio (sin Steam): contraseña de superadmin, creada la primera vez con el código de instalación
+const NK_SETUP_SHA = 'dbcad31815cbc113461817880262d53f60bb84ddff812aed8a335f4fc4e9b649';   // sha256 del código de instalación (sirve una sola vez)
+n7sesion();
+$h0 = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+$guardada = null; try { $guardada = n7q("SELECT v FROM n7_clave WHERE k = 'kinesa_admin'")->fetchColumn() ?: null; } catch (Throwable $e) {}
+$ipk = sys_get_temp_dir() . '/nk-adm-' . md5($_SERVER['REMOTE_ADDR'] ?? '');
+$fallos = is_file($ipk) ? (json_decode((string)file_get_contents($ipk), true) ?: []) : [];
+$fallos = array_values(array_filter($fallos, fn($x) => $x > time() - 900));
+// «mantener la sesión en esta PC»: token aleatorio en una cookie (en la base solo queda su hash)
+$rems = []; try { $rems = json_decode((string)(n7q("SELECT v FROM n7_clave WHERE k = 'kinesa_admin_rem'")->fetchColumn() ?: '[]'), true) ?: []; } catch (Throwable $e) {}
+$rems = array_values(array_filter($rems, fn($r) => ($r['e'] ?? 0) > time()));
+$guardarRems = function (array $r) { try { n7q("INSERT INTO n7_clave (k, v) VALUES ('kinesa_admin_rem', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [json_encode(array_slice($r, -10))]); } catch (Throwable $e) {} };
+$ck = (string)($_COOKIE['nk_rem'] ?? '');
+if (isset($_GET['salir'])) {
+    unset($_SESSION['nk_admin']);
+    if ($ck !== '') { $guardarRems(array_values(array_filter($rems, fn($r) => $r['h'] !== hash('sha256', $ck)))); setcookie('nk_rem', '', ['expires' => time() - 3600, 'path' => '/', 'secure' => n7https(), 'httponly' => true, 'samesite' => 'Lax']); }
+    header('Location: admin.php'); exit;
+}
+if (empty($_SESSION['nk_admin']) && $guardada && $ck !== '' && in_array(hash('sha256', $ck), array_column($rems, 'h'), true)) { session_regenerate_id(true); $_SESSION['nk_admin'] = 1; }
+$recordar = function () use ($rems, $guardarRems) {
+    if (empty($_POST['recordar'])) return;
+    $tok = bin2hex(random_bytes(32)); $rems[] = ['h' => hash('sha256', $tok), 'e' => time() + 30 * 86400]; $guardarRems($rems);
+    setcookie('nk_rem', $tok, ['expires' => time() + 30 * 86400, 'path' => '/', 'secure' => n7https(), 'httponly' => true, 'samesite' => 'Lax']);
+};
+$msg = '';
+if (empty($_SESSION['nk_admin']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clave'])) {
+    if (count($fallos) >= 8) $msg = 'Demasiados intentos. Esperá 15 minutos.';
+    elseif (!n7csrfOk($_POST['csrf'] ?? null)) $msg = 'La página quedó vieja: recargala.';
+    elseif (!$guardada) {
+        $c1 = (string)($_POST['clave'] ?? ''); $c2 = (string)($_POST['clave2'] ?? ''); $cod = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($_POST['codigo'] ?? '')));
+        if (!hash_equals(NK_SETUP_SHA, hash('sha256', $cod))) { $msg = 'El código de instalación no es correcto.'; $fallos[] = time(); }
+        elseif (mb_strlen($c1) < 8) $msg = 'La contraseña tiene que tener al menos 8 caracteres.';
+        elseif ($c1 !== $c2) $msg = 'Las dos contraseñas no coinciden.';
+        else { n7q("INSERT IGNORE INTO n7_clave (k, v) VALUES ('kinesa_admin', ?)", [password_hash($c1, PASSWORD_DEFAULT)]); session_regenerate_id(true); $_SESSION['nk_admin'] = 1; $recordar(); header('Location: admin.php'); exit; }
+    } else {
+        if (password_verify((string)$_POST['clave'], $guardada)) { session_regenerate_id(true); $_SESSION['nk_admin'] = 1; @unlink($ipk); $recordar(); header('Location: admin.php'); exit; }
+        $msg = 'Contraseña incorrecta.'; $fallos[] = time(); sleep(1);
+    }
+    @file_put_contents($ipk, json_encode($fallos));
+}
+if (empty($_SESSION['nk_admin'])) {
+    $nuevo = !$guardada; ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Superadmin</title><link rel="icon" href="icon-192.png">
+<style>*{box-sizing:border-box;margin:0}body{font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#125b50;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+form{background:#f3f6f6;border-radius:18px;padding:22px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px #0005}img{width:64px;align-self:center;background:#125b50;border-radius:14px;padding:6px}
+h1{font-size:19px;text-align:center;color:#17302f}p{font-size:13px;color:#6b8584;text-align:center}label{font-size:12px;font-weight:700;color:#6b8584;text-transform:uppercase}
+input{border:2px solid #d4dfdf;border-radius:10px;padding:11px;font-size:16px;width:100%}input:focus{outline:none;border-color:#14a3a1}button{border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:800;background:#125b50;color:#fff;cursor:pointer}
+.e{background:#fde4e4;color:#c03;border-radius:9px;padding:9px;font-size:13.5px;font-weight:600;text-align:center}</style></head><body>
+<form method="post"><img src="logo.png" alt=""><h1>Kinesa · Superadmin</h1>
+<?php if ($nuevo): ?><p>Primera vez: creá tu contraseña de superadmin. El código de instalación sirve una sola vez.</p><?php endif; ?>
+<?php if ($msg): ?><div class="e"><?= $h0($msg) ?></div><?php endif; ?>
+<input type="hidden" name="csrf" value="<?= $h0(n7csrf()) ?>">
+<?php if ($nuevo): ?><label>Código de instalación</label><input name="codigo" autocomplete="off" autocapitalize="characters" required><?php endif; ?>
+<label><?= $nuevo ? 'Nueva contraseña' : 'Contraseña' ?></label><input type="password" name="clave" autocomplete="<?= $nuevo ? 'new-password' : 'current-password' ?>" required autofocus>
+<?php if ($nuevo): ?><label>Repetir contraseña</label><input type="password" name="clave2" autocomplete="new-password" required><?php endif; ?>
+<label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:#17302f;font-weight:600"><input type="checkbox" name="recordar" value="1" style="width:20px;height:20px;accent-color:#125b50" checked> Mantener la sesión en esta PC (30 días)</label>
+<button><?= $nuevo ? 'Crear y entrar' : 'Entrar' ?></button></form></body></html><?php exit;
+}
+$yo = ['nombre' => 'Superadmin'];
+$t = (int)(microtime(true) * 1000);
+$q = function (string $sql, array $p = []) { try { return n7q($sql, $p)->fetchAll(); } catch (Throwable $e) { return []; } };
+$h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+$hace = function (int $v) use ($t) { $m = (int)round(($t - $v) / 60000); return $m < 1 ? 'recién' : ($m < 60 ? "hace $m min" : ($m < 1440 ? 'hace ' . round($m / 60) . ' h' : 'hace ' . round($m / 1440) . ' d')); };
+$fecha = fn($v) => gmdate('d/m H:i', (int)($v / 1000) - 3 * 3600);
+// --- acciones
+$ok = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && n7csrfOk($_POST['csrf'] ?? null)) {
+    $a = (string)($_POST['a'] ?? '');
+    $mkG = fn() => n7db()->exec("CREATE TABLE IF NOT EXISTS n7k_grupos (code CHAR(10) PRIMARY KEY, nombre VARCHAR(60) NOT NULL, miembros TEXT NOT NULL, creado BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $lista = function ($txt) { $l = []; foreach (preg_split('/[,\n;]+/', (string)$txt) as $x) { $x = mb_strtoupper(mb_substr(trim($x), 0, 20)); if ($x !== '' && !in_array($x, $l, true)) $l[] = $x; } return array_slice($l, 0, 40); };
+    if ($a === 'crear_grupo') {
+        $nom = mb_substr(trim((string)($_POST['nombre'] ?? '')), 0, 60);
+        if ($nom === '') $ok = 'Poné un nombre para el grupo.';
+        else {
+            $mkG(); n7db()->exec("CREATE TABLE IF NOT EXISTS n7k_sync (code CHAR(10) PRIMARY KEY, data MEDIUMTEXT NOT NULL, t BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            for ($i = 0; $i < 5; $i++) { $c = ''; for ($k = 0; $k < 10; $k++) $c .= $abc[random_int(0, 31)];
+                try { n7q('INSERT INTO n7k_sync (code, data, t) VALUES (?, ?, ?)', [$c, '[]', $t]); break; } catch (Throwable $e) { $c = ''; } }
+            if ($c) { n7q('INSERT INTO n7k_grupos (code, nombre, miembros, creado) VALUES (?, ?, ?, ?)', [$c, $nom, json_encode($lista($_POST['miembros'] ?? '')), $t]); $ok = "Grupo «{$nom}» creado. Mandale a cada uno su link de invitación."; }
+        }
+    }
+    if (in_array($a, ['miembros', 'adoptar'], true) && preg_match('/^[A-Z2-9]{10}$/', (string)($_POST['code'] ?? ''))) {
+        $mkG(); $nom = mb_substr(trim((string)($_POST['nombre'] ?? '')), 0, 60) ?: 'Grupo';
+        n7q('INSERT INTO n7k_grupos (code, nombre, miembros, creado) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), miembros = VALUES(miembros)', [$_POST['code'], $nom, json_encode($lista($_POST['miembros'] ?? '')), $t]);
+        $ok = 'Grupo guardado.';
+    }
+    if ($a === 'borrar_grupo' && preg_match('/^[A-Z2-9]{10}$/', (string)($_POST['code'] ?? ''))) { try { n7q('DELETE FROM n7k_grupos WHERE code = ?', [$_POST['code']]); } catch (Throwable $e) {} }
+    if ($a === 'borrar_grupo' && preg_match('/^[A-Z2-9]{10}$/', (string)($_POST['code'] ?? ''))) { n7q('DELETE FROM n7k_sync WHERE code = ?', [$_POST['code']]); $ok = 'Grupo borrado. Sus celus quedaron sin sincronizar (sus pacientes siguen en cada celu).'; }
+    if ($a === 'olvidar' && preg_match('/^[a-f0-9]{16}$/', (string)($_POST['dev'] ?? ''))) { n7q('DELETE FROM n7k_online2 WHERE dev = ?', [$_POST['dev']]); $ok = 'Dispositivo quitado de la lista.'; }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') { $_SESSION['nk_ok'] = $ok; header('Location: admin.php', true, 303); exit; }
+if (!empty($_SESSION['nk_ok'])) { $ok = $_SESSION['nk_ok']; unset($_SESSION['nk_ok']); }
+// --- datos
+$dev = $q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 ORDER BY t DESC LIMIT 500');
+$est = fn($r) => (!$r['oculto'] && $r['t'] > $t - 32000) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');
+$grupos = $q('SELECT code, data, t FROM n7k_sync ORDER BY t DESC LIMIT 200');
+$gmeta = []; foreach ($q('SELECT code, nombre, miembros FROM n7k_grupos') as $r) $gmeta[$r['code']] = ['n' => $r['nombre'], 'm' => json_decode($r['miembros'], true) ?: []];
+$base = (n7https() ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.\-:]/', '', $_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/index.html';
+$inv = fn($c, $n) => $base . '#unir=' . $c . '&n=' . rawurlencode($n);
+$gh = []; foreach ($grupos as $g) $gh[substr(sha1('kinesa' . $g['code']), 0, 12)] = $g['code'];
+$avisos = $q('SELECT COUNT(*) n, MIN(cuando) prox FROM n7k_avisos'); $av = $avisos[0] ?? ['n' => 0, 'prox' => null];
+$hoy0 = (int)(strtotime(gmdate('Y-m-d', time() - 3 * 3600) . ' 00:00:00 UTC') * 1000) + 3 * 3600000;
+$tot = ['hoy' => 0, 'sala' => 0, 'sinevo' => 0, 'ter' => [], 'kine' => [], 'min' => []];
+$gdet = [];
+foreach ($grupos as $g) {
+    $ps = array_filter(json_decode($g['data'], true) ?: [], fn($p) => empty($p['del']));
+    $d = ['code' => $g['code'], 't' => (int)$g['t'], 'n' => 0, 'hoy' => 0, 'sala' => 0, 'sinevo' => 0, 'kines' => [], 'bytes' => strlen($g['data']), 'ps' => []];
+    foreach ($ps as $p) {
+        $d['n']++; $k = (string)($p['k'] ?? '—'); $d['kines'][$k] = ($d['kines'][$k] ?? 0) + 1;
+        $esHoy = (int)($p['lleg'] ?? 0) >= $hoy0;
+        if ($esHoy) { $d['hoy']++; $tot['hoy']++; $tot['kine'][$k] = ($tot['kine'][$k] ?? 0) + 1; }
+        if (empty($p['sal'])) { $d['sala']++; $tot['sala']++; } elseif (empty($p['evo'])) { $d['sinevo']++; $tot['sinevo']++; }
+        foreach ($p['ter'] ?? [] as $x) if ($esHoy) $tot['ter'][$x['n'] ?? '?'] = ($tot['ter'][$x['n'] ?? '?'] ?? 0) + 1;
+        if ($esHoy && !empty($p['sal'])) $tot['min'][] = ((int)$p['sal'] - (int)$p['lleg']) / 60000;
+        $d['ps'][] = $p;
+    }
+    usort($d['ps'], fn($a, $b) => (int)($b['lleg'] ?? 0) <=> (int)($a['lleg'] ?? 0));
+    $gdet[] = $d;
+}
+arsort($tot['ter']); arsort($tot['kine']);
+$sala = []; $pend = []; $evos = [];
+foreach ($gdet as $d) foreach ($d['ps'] as $p) {
+    if (!empty($p['evo'])) { if ((int)$p['evo'] >= $hoy0) $evos[] = $p; continue; }
+    $p['_g'] = $d['code'];
+    if (empty($p['sal'])) $sala[] = $p; elseif ((int)($p['lleg'] ?? 0) > $t - 3 * 86400000) $pend[] = $p;
+}
+$resto = function ($p) use ($t) { $m = PHP_INT_MAX; foreach ($p['ter'] ?? [] as $x) if (empty($x['saq']) && !empty($x['min'])) $m = min($m, (int)$x['ini'] + (int)round((float)$x['min'] * 60000) - $t); return $m; };
+usort($sala, fn($a, $b) => $resto($a) <=> $resto($b)); usort($evos, fn($a, $b) => (int)$b['evo'] <=> (int)$a['evo']);
+$act = [];   // por grupo|fisio: pacientes en sesión y último movimiento
+foreach ($gdet as $d) foreach ($d['ps'] as $p) { $kk = substr(sha1('kinesa' . $d['code']), 0, 12) . '|' . mb_strtoupper((string)($p['k'] ?? ''));
+    $act[$kk]['u'] = max($act[$kk]['u'] ?? 0, (int)($p['u'] ?? 0)); if (empty($p['sal']) && empty($p['evo'])) $act[$kk]['sala'][] = $p; if (!empty($p['sal']) && empty($p['evo'])) $act[$kk]['pend'] = ($act[$kk]['pend'] ?? 0) + 1; }
+$fis = [];   // un renglón por fisio (su aparato más activo)
+foreach ($dev as $r) { if ($r['t'] < $t - 12 * 3600000) continue; $k = $r['grupo'] . '|' . mb_strtoupper($r['nombre']); $e = $est($r); $rk = ['on' => 3, 'aus' => 2, 'off' => 1][$e];
+    if (!isset($fis[$k]) || $rk > $fis[$k]['r'] || ($rk === $fis[$k]['r'] && $r['t'] > $fis[$k]['t'])) $fis[$k] = ['n' => $r['nombre'], 'g' => $r['grupo'], 'e' => $e, 'r' => $rk, 't' => (int)$r['t']]; }
+uasort($fis, fn($a, $b) => [$b['r'], $b['t']] <=> [$a['r'], $a['t']]);
+$ocup = []; foreach ($sala as $p) if (!empty($p['lug'])) $ocup[$p['lug']][] = $p;
+$nomL = fn($l) => $l === 'Gym' || $l === 'Magneto' ? $l : ($l[0] === 'B' ? 'Box ' . substr($l, 1) : 'Camilla ' . substr($l, 1));
+$prom = $tot['min'] ? round(array_sum($tot['min']) / count($tot['min'])) : '–';
+$on = count(array_filter($dev, fn($r) => $est($r) === 'on')); $aus = count(array_filter($dev, fn($r) => $est($r) === 'aus'));
+$csrf = n7csrf(); $mask = fn($c) => substr($c, 0, 3) . '··-··' . substr($c, -2);
+?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Superadmin</title>
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef3f2;color:#17302f}
+header{background:#125b50;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px}header img{width:34px}header h1{font-size:19px}header .s{margin-left:auto;font-size:12.5px;opacity:.85;text-align:right}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.kp div{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px #0001}.kp b{display:block;font-size:26px;color:#125b50}.kp span{font-size:12px;color:#6b8584}
+section{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px #0001}section h2{font-size:15px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #eef1f1;font-size:13px;vertical-align:top}th{font-size:11.5px;color:#6b8584;text-transform:uppercase;letter-spacing:.4px}
+.d{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.d.on{background:#2e9e5b}.d.aus{background:#f0a020}.d.off{background:#e04848}
+.chip{display:inline-block;background:#e3f3f2;color:#125b50;border-radius:7px;padding:2px 7px;font-weight:700;font-size:12px;margin:1px}
+.mono{font-family:ui-monospace,monospace}.mut{color:#6b8584;font-size:12px}
+button{border:0;border-radius:8px;padding:5px 10px;font-weight:700;font-size:12px;cursor:pointer;background:#fde4e4;color:#c03}
+details summary{cursor:pointer;font-weight:700;color:#125b50;margin-top:4px}
+.ok{background:#e3f6ea;color:#1d6b3c;border-radius:10px;padding:10px 12px;font-weight:600}
+.bar{height:8px;background:#eef1f1;border-radius:5px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:#125b50}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.tabs{display:flex;gap:6px;max-width:1100px;margin:12px auto 0;padding:0 16px;flex-wrap:wrap}.tabs a{background:#fff;color:#125b50;text-decoration:none;font-weight:800;padding:9px 14px;border-radius:11px;box-shadow:0 1px 3px #0001}.tabs a.on{background:#125b50;color:#fff}
+.tab{display:none;gap:14px}.tab.on{display:grid}
+.mg{display:grid;gap:6px}.m5{grid-template-columns:repeat(5,1fr)}.m6{grid-template-columns:repeat(6,1fr)}.m2{grid-template-columns:1fr 1fr}
+.cel{border:2px solid #d4dfdf;border-radius:10px;padding:7px 6px;min-height:52px;text-align:center;background:#fff}.cel b{display:block;font-size:14px}.cel small{display:block;font-size:11px;font-weight:700;color:#8a4b12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cel.oc{background:#fde9d6;border-color:#f3c79b}
+@media(max-width:600px){.m5{grid-template-columns:repeat(3,1fr)}.m6{grid-template-columns:repeat(3,1fr)}}
+.gpie{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid #eef1f1;flex-wrap:wrap}
+.fg{display:grid;gap:8px}.fg input,.fg textarea{border:2px solid #d4dfdf;border-radius:10px;padding:10px;font:inherit;font-size:14px;width:100%}
+button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justify-self:start}
+.invs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.inv{border:1.5px solid #e1e9e8;border-radius:12px;padding:10px;display:grid;gap:5px}
+.inv .fila{display:flex;gap:5px;flex-wrap:wrap}.sec{background:#e3f3f2;color:#125b50;border-radius:8px;padding:6px 9px;font-weight:700;font-size:12px;text-decoration:none;border:0;cursor:pointer}
+#qrO{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50}#qrO>div{background:#fff;border-radius:16px;padding:18px;text-align:center;max-width:320px}
+.fis{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.fi{border:1.5px solid #e1e9e8;border-radius:12px;padding:10px}.fi.on{border-color:#9fd6b4;background:#f4fbf6}.fi.aus{border-color:#f3c79b;background:#fffaf2}.fi.off{opacity:.7}
+.fh{display:flex;align-items:center;gap:6px}.fh b{font-size:15px}.fh .mut{margin-left:auto}.fp{font-size:13px;margin:3px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+</style></head><body>
+<header><img src="logo.png" alt=""><h1>Kinesa · Superadmin</h1><div class="s">Superadmin · <a href="admin.php?salir=1" style="color:#fff">salir</a><br><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
+<nav class="tabs"><a href="#consultorio">🏥 Consultorio</a><a href="#resumen">📊 Resumen</a><a href="#fisios">📱 Fisios</a><a href="#grupos">🔗 Grupos</a></nav>
+<main>
+<?php if ($ok): ?><div class="ok"><?= $h($ok) ?></div><?php endif; ?>
+<div class="tab" id="consultorio">
+<section><h2>👥 Fisios ahora <span class="mut" style="font-weight:600">· <?= count(array_filter($fis, fn($f) => $f['e'] === 'on')) ?> usando la app</span></h2>
+<div class="fis">
+<?php foreach ($fis as $k => $f): $a = $act[$k] ?? []; $ss = $a['sala'] ?? []; $cn = $gh[$f['g']] ?? ''; ?>
+ <div class="fi <?= $f['e'] ?>"><div class="fh"><span class="d <?= $f['e'] ?>"></span><b><?= $h($f['n'] ?: 'Sin nombre') ?></b><span class="mut"><?= $cn ? $h($gmeta[$cn]['n'] ?? 'grupo') : 'sin grupo' ?></span></div>
+  <div class="mut" style="margin:2px 0 6px"><?= ['on' => '🟢 usando la app', 'aus' => '🟠 ausente · ' . $h($hace($f['t'])), 'off' => '🔴 desconectado · ' . $h($hace($f['t']))][$f['e']] ?><?= !empty($a['u']) ? ' · último movimiento ' . $h($hace((int)$a['u'])) : '' ?></div>
+  <?php if ($ss): ?><div class="mut" style="font-weight:700;margin-bottom:3px">Atendiendo <?= count($ss) ?>:</div>
+   <?php foreach ($ss as $p): ?><div class="fp"><b><?= $h($p['ap'] ?? '') ?></b><?= !empty($p['lug']) ? ' <span class="mut">' . $h($nomL($p['lug'])) . '</span>' : '' ?>
+    <?php $hay = 0; foreach ($p['ter'] ?? [] as $x) { if (!empty($x['saq'])) continue; $hay = 1; if (!empty($x['min'])) echo '<span class="chip cd" data-fin="' . ((int)$x['ini'] + (int)round((float)$x['min'] * 60000)) . '" data-tot="' . (int)round((float)$x['min'] * 60000) . '">' . $h($x['n'] ?? '') . ' <b>…</b></span>'; else echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; }
+     if (!$hay) echo '<span class="mut">esperando 💤</span>'; ?></div><?php endforeach; ?>
+  <?php elseif ($cn): ?><div class="mut">Sin pacientes en sesión</div><?php endif; ?>
+  <?php if (!empty($a['pend'])): ?><div class="mut" style="margin-top:4px">📝 <?= (int)$a['pend'] ?> sin evolucionar</div><?php endif; ?>
+ </div>
+<?php endforeach; if (!$fis): ?><div class="mut">Nadie abrió Kinesa en las últimas 12 horas.</div><?php endif; ?>
+</div></section>
+<section><h2>🏥 Consultorio ahora <span class="mut" style="font-weight:600">· <?= count($sala) ?> en sesión</span></h2>
+<?php foreach (['Boxes' => array_map(fn($i) => 'B' . $i, range(1, 15)), 'Camillas gym' => array_map(fn($i) => 'C' . $i, range(1, 6)), 'Salas' => ['Magneto', 'Gym']] as $tit => $ls): ?>
+ <div class="mut" style="font-weight:700;margin:6px 0 4px"><?= $h($tit) ?></div><div class="mg <?= $tit === 'Salas' ? 'm2' : ($tit === 'Boxes' ? 'm5' : 'm6') ?>">
+ <?php foreach ($ls as $l): $ps = $ocup[$l] ?? []; ?><div class="cel<?= $ps ? ' oc' : '' ?>"><b><?= $h($tit === 'Salas' ? $l : substr($l, 1)) ?></b><?php foreach ($ps as $p): ?><small><?= $h($p['ap'] ?? '') ?><?= !empty($p['k']) ? ' · ' . $h($p['k']) : '' ?></small><?php endforeach; ?></div><?php endforeach; ?>
+ </div>
+<?php endforeach; ?>
+</section>
+<section><h2>⏱ En sesión</h2>
+<table><tr><th>Paciente</th><th>Fisio</th><th>Lugar</th><th>Terapias</th><th>Llegó</th><th>En sesión</th></tr>
+<?php foreach ($sala as $p): ?>
+<tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= !empty($p['lug']) ? $h($nomL($p['lug'])) : '<span class="mut">—</span>' ?></td>
+<td><?php $hay = 0; foreach ($p['ter'] ?? [] as $x): if (!empty($x['saq'])) { echo '<span class="chip" style="opacity:.5;text-decoration:line-through">' . $h($x['n'] ?? '') . '</span>'; continue; } $hay = 1;
+ if (!empty($x['min'])): ?><span class="chip cd" data-fin="<?= (int)$x['ini'] + (int)round((float)$x['min'] * 60000) ?>" data-tot="<?= (int)round((float)$x['min'] * 60000) ?>"><?= $h($x['n'] ?? '') ?> <b>…</b></span><?php else: ?><span class="chip"><?= $h($x['n'] ?? '') ?></span><?php endif; endforeach;
+ if (!$hay) echo '<span class="mut">Esperando… 💤</span>'; ?></td>
+<td><?= $h(gmdate('H:i', (int)((int)($p['lleg'] ?? 0) / 1000) - 3 * 3600)) ?></td><td><b class="ses" data-t="<?= (int)($p['lleg'] ?? 0) ?>">…</b></td></tr>
+<?php endforeach; if (!$sala): ?><tr><td colspan="6" class="mut">No hay pacientes en sesión ahora.</td></tr><?php endif; ?></table></section>
+<section><h2>📝 SIN EVOLUCIONAR <span class="mut" style="font-weight:600">· <?= count($pend) ?></span></h2>
+<table><tr><th>Paciente</th><th>Fisio</th><th>Horario</th><th>Terapias</th></tr>
+<?php foreach ($pend as $p): ?><tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= $h($fecha((int)$p['lleg'])) ?>–<?= $h(gmdate('H:i', (int)((int)$p['sal'] / 1000) - 3 * 3600)) ?></td>
+<td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; ?></td></tr><?php endforeach; if (!$pend): ?><tr><td colspan="4" class="mut">Todo evolucionado 👌</td></tr><?php endif; ?></table></section>
+<section><h2>✅ EVOLUCIONADOS hoy <span class="mut" style="font-weight:600">· <?= count($evos) ?></span></h2>
+<table><tr><th>Paciente</th><th>Fisio</th><th>Horario</th><th>Terapias</th><th>Evolucionado</th></tr>
+<?php foreach ($evos as $p): ?><tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= $h(gmdate('H:i', (int)((int)$p['lleg'] / 1000) - 3 * 3600)) ?>–<?= !empty($p['sal']) ? $h(gmdate('H:i', (int)((int)$p['sal'] / 1000) - 3 * 3600)) : '' ?></td>
+<td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; ?></td><td class="mut"><?= $h($hace((int)$p['evo'])) ?></td></tr><?php endforeach; if (!$evos): ?><tr><td colspan="5" class="mut">Todavía ninguno hoy.</td></tr><?php endif; ?></table></section>
+
+</div>
+<div class="tab" id="resumen">
+<div class="kp">
+ <div><b><?= $on ?></b><span>🟢 usando la app ahora</span></div>
+ <div><b><?= $aus ?></b><span>🟠 ausentes (≤10 min)</span></div>
+ <div><b><?= count($dev) ?></b><span>dispositivos (7 días)</span></div>
+ <div><b><?= count($grupos) ?></b><span>grupos sincronizados</span></div>
+ <div><b><?= $tot['hoy'] ?></b><span>pacientes hoy (en grupos)</span></div>
+ <div><b><?= $tot['sala'] ?></b><span>en sesión ahora</span></div>
+ <div><b><?= $tot['sinevo'] ?></b><span>sin evolucionar</span></div>
+ <div><b><?= $prom ?></b><span>min promedio por sesión</span></div>
+ <div><b><?= (int)$av['n'] ?></b><span>avisos ⏰ programados<?= $av['prox'] ? ' · próximo ' . $h(gmdate('H:i', (int)($av['prox'] / 1000) - 3 * 3600)) : '' ?></span></div>
+</div>
+<div class="two">
+<section><h2>👥 Fisios por pacientes hoy</h2>
+<?php if (!$tot['kine']): ?><div class="mut">Todavía nada hoy.</div><?php endif; $mx = max([1] + array_values($tot['kine'])); foreach ($tot['kine'] as $k => $n): ?>
+ <div style="display:flex;gap:10px;align-items:center;margin:5px 0"><b style="min-width:110px"><?= $h($k) ?></b><div class="bar" style="flex:1"><i style="width:<?= round(100 * $n / $mx) ?>%"></i></div><span><?= $n ?></span></div>
+<?php endforeach; ?></section>
+<section><h2>⚡ Terapias más usadas hoy</h2>
+<?php if (!$tot['ter']): ?><div class="mut">Todavía nada hoy.</div><?php endif; $mx = max([1] + array_values($tot['ter'])); foreach ($tot['ter'] as $k => $n): ?>
+ <div style="display:flex;gap:10px;align-items:center;margin:5px 0"><b style="min-width:110px"><?= $h($k) ?></b><div class="bar" style="flex:1"><i style="width:<?= round(100 * $n / $mx) ?>%;background:#f0a020"></i></div><span><?= $n ?></span></div>
+<?php endforeach; ?></section>
+</div>
+</div>
+<div class="tab" id="fisios">
+<section><h2>📱 Dispositivos</h2>
+<table><tr><th>Estado</th><th>Fisio</th><th>Grupo</th><th>Última vez</th><th></th></tr>
+<?php foreach ($dev as $r): $e = $est($r); $c = $gh[$r['grupo']] ?? ''; ?>
+<tr><td><span class="d <?= $e ?>"></span><?= ['on' => 'usando', 'aus' => 'ausente', 'off' => 'desconectado'][$e] ?></td><td><b><?= $h($r['nombre'] ?: '—') ?></b> <span class="mut mono"><?= $h(substr($r['dev'], 0, 6)) ?></span></td>
+<td><?= $c ? '<span class="chip mono">' . $h($mask($c)) . '</span>' : ($r['grupo'] ? '<span class="mut">grupo borrado</span>' : '<span class="mut">sin sincronizar</span>') ?></td><td><?= $h($hace((int)$r['t'])) ?></td>
+<td><form method="post" onsubmit="return confirm('¿Quitar este dispositivo de la lista?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="olvidar"><input type="hidden" name="dev" value="<?= $h($r['dev']) ?>"><button>Quitar</button></form></td></tr>
+<?php endforeach; if (!$dev): ?><tr><td colspan="5" class="mut">Nadie abrió la app todavía.</td></tr><?php endif; ?></table></section>
+</div>
+<div class="tab" id="grupos">
+<section><h2>＋ Crear grupo</h2>
+<form method="post" class="fg"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="crear_grupo">
+ <input name="nombre" placeholder="Nombre del grupo (ej: Clínica Reina Fabiola)" maxlength="60" required>
+ <textarea name="miembros" rows="2" placeholder="Fisios, separados por coma (ej: JOACO, MAURO, SOFI)"></textarea>
+ <button class="prim">Crear grupo</button></form>
+<p class="mut" style="margin-top:8px">Cada fisio recibe un link: lo abre en el celu y queda unido al grupo con su nombre, sin escribir códigos.</p></section>
+<?php foreach ($gdet as $d): $gm = $gmeta[$d['code']] ?? null; $miem = $gm['m'] ?? array_keys(array_filter($d['kines'], fn($k) => $k !== '—', ARRAY_FILTER_USE_KEY)); ?>
+<section class="gcard"><h2>🏥 <?= $h($gm['n'] ?? 'Grupo sin nombre') ?> <span class="chip mono"><?= $h(substr($d['code'], 0, 5) . '-' . substr($d['code'], 5)) ?></span></h2>
+ <div class="mut" style="margin:-4px 0 8px">Invitaciones: mandá el link o mostrá el QR. Cada link ya trae el nombre del fisio.</div>
+ <div class="invs">
+ <?php $gHash = substr(sha1('kinesa' . $d['code']), 0, 12); $enG = [];
+ foreach ($dev as $r) if ($r['grupo'] === $gHash) { $kk = mb_strtoupper($r['nombre']); $e = $est($r); $rk = ['on' => 3, 'aus' => 2, 'off' => 1][$e]; if (!isset($enG[$kk]) || $rk > $enG[$kk]['r']) $enG[$kk] = ['e' => $e, 'r' => $rk, 't' => (int)$r['t']]; }
+ foreach ($miem as $m): $url = $inv($d['code'], $m); $np = $d['kines'][$m] ?? 0; $eg = $enG[mb_strtoupper($m)] ?? null; $act = $eg || $np; ?>
+  <div class="inv"><b><?= $act ? '✅' : '✉️' ?> <?= $h($m) ?></b><small class="mut"><?php if ($eg): ?><span class="d <?= $eg['e'] ?>"></span><?= ['on' => 'usando la app', 'aus' => 'ausente', 'off' => 'desconectado'][$eg['e']] ?><?= $eg['e'] !== 'on' ? ' · ' . $h($hace($eg['t'])) : '' ?> · <?php elseif ($act): ?>entró · <?php endif; ?><?= $act ? $np . ' paciente' . ($np === 1 ? '' : 's') : 'todavía no entró' ?></small>
+   <div class="fila"><button type="button" class="sec" data-copy="<?= $h($url) ?>">📋 Copiar link</button><a class="sec" href="https://wa.me/?text=<?= rawurlencode('Unite a Kinesa (' . ($gm['n'] ?? 'grupo') . '): ' . $url) ?>" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="sec" data-qr="<?= $h($url) ?>">QR</button></div></div>
+ <?php endforeach; if (!$miem): ?><div class="mut">Todavía no anotaste fisios en este grupo.</div><?php endif; ?>
+ </div>
+ <details><summary>Ver pacientes (<?= count($d['ps']) ?>)</summary>
+<table style="margin-top:6px"><tr><th>Paciente</th><th>Fisio</th><th>Llegó</th><th>Salió</th><th>Lugar</th><th>Terapias</th><th>Estado</th></tr>
+<?php foreach (array_slice($d['ps'], 0, 150) as $p): ?>
+<tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><?= $h($p['k'] ?? '—') ?></td><td><?= $h($fecha((int)($p['lleg'] ?? 0))) ?></td><td><?= !empty($p['sal']) ? $h($fecha((int)$p['sal'])) : '…' ?></td><td><?= $h($p['lug'] ?? '') ?></td>
+<td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip"' . (!empty($x['saq']) ? ' style="opacity:.55;text-decoration:line-through"' : '') . '>' . $h($x['n'] ?? '') . (!empty($x['min']) ? ' ' . round((float)$x['min']) . "'" : '') . '</span>'; ?></td>
+<td><?= !empty($p['evo']) ? '✅ evolucionado' : (!empty($p['sal']) ? '📝 sin evolucionar' : '🟢 en sesión') ?></td></tr>
+<?php endforeach; ?></table></details>
+ <details style="margin-top:8px"><summary>✏️ Editar nombre y fisios</summary>
+ <form method="post" class="fg" style="margin-top:6px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="miembros"><input type="hidden" name="code" value="<?= $h($d['code']) ?>">
+  <input name="nombre" value="<?= $h($gm['n'] ?? '') ?>" placeholder="Nombre del grupo" maxlength="60"><textarea name="miembros" rows="2"><?= $h(implode(', ', $miem)) ?></textarea><button class="prim">Guardar</button></form></details>
+ <div class="gpie"><span class="mut"><?= $d['n'] ?> pacientes · <?= $d['hoy'] ?> hoy · <?= $d['sala'] ?> en sesión · <?= $d['sinevo'] ?> sin evolucionar · último cambio <?= $h($hace($d['t'])) ?></span>
+ <form method="post" onsubmit="return confirm('¿Borrar el grupo «<?= $h($gm['n'] ?? 'sin nombre') ?>»? Los celus dejan de sincronizar (sus datos locales quedan).')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_grupo"><input type="hidden" name="code" value="<?= $h($d['code']) ?>"><button>🗑 Borrar grupo</button></form></div>
+</section>
+<?php endforeach; ?>
+
+<p class="mut" style="text-align:center">Los celus que no están sincronizados guardan sus pacientes solo en el celu: acá se ven como dispositivos, pero sus pacientes no.</p>
+</div>
+</main>
+<div id="qrO" onclick="this.style.display='none'"><div><div id="qrC"></div><p class="mut" id="qrT" style="margin-top:8px;word-break:break-all"></p><p style="margin-top:8px;font-weight:700">Escaneá con la cámara del celu · tocá para cerrar</p></div></div>
+<script src="qr.js"></script>
+<script>
+const off=<?= $t ?>-Date.now();const now=()=>Date.now()+off;
+function tab(){const id=(location.hash||'#consultorio').slice(1);document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===id));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id))}
+addEventListener('hashchange',tab);tab();
+function tic(){document.querySelectorAll('.ses').forEach(e=>{const s=Math.max(0,Math.floor((now()-(+e.dataset.t))/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;e.textContent='⏱ '+(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')});document.querySelectorAll('.cd').forEach(e=>{const r=+e.dataset.fin-now(),tot=+e.dataset.tot,fr=Math.max(0,Math.min(1,r/tot));const b=e.querySelector('b');
+ if(r<=0){const o=Math.floor(-r/1000);b.textContent='¡TIEMPO! +'+Math.floor(o/60)+':'+String(o%60).padStart(2,'0');e.style.background='#fff1ec';e.style.color='#c2604c'}else{const s=Math.ceil(r/1000);b.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');e.style.background='hsl('+Math.round(120*fr)+',60%,92%)';e.style.color='hsl('+Math.round(120*fr)+',70%,25%)'}})}
+setInterval(tic,1000);tic();
+document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(c.dataset.copy).then(()=>{c.textContent='✓ Copiado';setTimeout(()=>c.textContent='📋 Copiar link',1500)});}
+ const q=e.target.closest('[data-qr]');if(q){const o=document.getElementById('qrO'),b=document.getElementById('qrC');b.innerHTML='';document.getElementById('qrT').textContent=q.dataset.qr;o.style.display='flex';
+  if(window.qrcode){const qr=qrcode(0,'M');qr.addData(q.dataset.qr);qr.make();b.innerHTML=qr.createSvgTag({cellSize:6,margin:2})}else b.textContent='No se pudo cargar el QR'}});
+let vivoBusy=0;async function vivo(){if(document.hidden||vivoBusy||document.getElementById('qrO').style.display==='flex')return;vivoBusy=1;try{const r=await fetch('admin.php',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');
+ if(!d.querySelector('.tabs')){location.reload();return}
+ document.querySelectorAll('.tab').forEach(t=>{const n=d.getElementById(t.id);if(!n)return;if(t.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  const abiertos=[...t.querySelectorAll('details')].map(x=>x.open);if(t.innerHTML!==n.innerHTML){t.innerHTML=n.innerHTML;t.querySelectorAll('details').forEach((x,i)=>{if(abiertos[i])x.open=true})}});
+ const v=document.getElementById('vivo');if(v)v.textContent='en vivo · '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});tic()}catch(e){const v=document.getElementById('vivo');if(v)v.textContent='sin conexión, reintentando…'}vivoBusy=0}
+setInterval(vivo,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)vivo()});
+</script>
+</body></html>

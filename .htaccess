@@ -1,0 +1,15 @@
+DirectoryIndex index.html
+Options -Indexes
+RewriteEngine On
+# siempre https y sin www
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://kinesa.online%{REQUEST_URI} [R=301,L,NE]
+# archivos internos: no se abren desde la web
+<FilesMatch "^(config\.php|config\.ejemplo\.php|lib\.php|enviar\.php|cron\.php|LEEME\.md)$">
+  Require all denied
+</FilesMatch>
+# que el celu siempre busque la versión nueva de la app
+<FilesMatch "^(index\.html|sw\.js|manifest\.json)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>

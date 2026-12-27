@@ -1,0 +1,70 @@
+<?php
+// Kinesa · sincronizar entre celulares con un código (sin cuentas).
+//   POST sync.php?a=nuevo                → crea un código nuevo
+//   POST sync.php?a=sync {code, p:[...]}  → junta los pacientes (gana el cambio más nuevo de cada uno) y devuelve todo
+declare(strict_types=1);
+require __DIR__ . '/lib.php';
+function nkSyncTabla(): void {
+    n7db()->exec("CREATE TABLE IF NOT EXISTS n7k_sync (code CHAR(10) PRIMARY KEY, data MEDIUMTEXT NOT NULL, t BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') n7json(405, ['error' => 'Método inválido.']);
+$a = (string)($_GET['a'] ?? ''); if ($a !== 'online') nkSyncTabla(); $t = (int)(microtime(true) * 1000);
+$b = json_decode((string)file_get_contents('php://input'), true) ?: [];
+if ($a === 'nuevo') { n7json(403, ['error' => 'Los grupos se crean desde el superadmin.']);
+    $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for ($i = 0; $i < 5; $i++) {
+        $c = ''; for ($k = 0; $k < 10; $k++) $c .= $abc[random_int(0, strlen($abc) - 1)];
+        try { n7q('INSERT INTO n7k_sync (code, data, t) VALUES (?, ?, ?)', [$c, '[]', $t]); n7json(200, ['code' => $c]); } catch (Throwable $e) {}
+    }
+    n7json(500, ['error' => 'No se pudo crear el código.']);
+}
+if ($a === 'online') {   // quién tiene la app: verde = usándola, naranja = ausente (minimizada hace poco), rojo = desconectado
+    $mk = fn() => n7db()->exec("CREATE TABLE IF NOT EXISTS n7k_online2 (dev CHAR(16) PRIMARY KEY, nombre VARCHAR(20) NOT NULL, grupo CHAR(12) NOT NULL DEFAULT '', t BIGINT NOT NULL, oculto TINYINT NOT NULL DEFAULT 0, KEY (t)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $dev = preg_replace('/[^a-z0-9]/', '', (string)($b['dev'] ?? '')); $nom = mb_substr(trim((string)($b['nombre'] ?? '')), 0, 20);
+    $c = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($b['code'] ?? ''))); $g = $c !== '' ? substr(sha1('kinesa' . $c), 0, 12) : '';
+    if (strlen($dev) !== 16) n7json(400, ['error' => 'Dispositivo inválido.']);
+    $fuera = !empty($b['fuera']) ? 1 : 0;
+    $ins = fn() => $fuera
+        ? n7q('UPDATE n7k_online2 SET oculto = 1, t = ? WHERE dev = ?', [$t, $dev])
+        : n7q('INSERT INTO n7k_online2 (dev, nombre, grupo, t, oculto) VALUES (?, ?, ?, ?, 0) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), grupo = VALUES(grupo), t = VALUES(t), oculto = 0', [$dev, $nom, $g, $t]);
+    try { $ins(); } catch (Throwable $e) { $mk(); $ins(); }   // la tabla se crea sola la primera vez
+    if ($fuera) n7json(200, ['ok' => true]);
+    if (random_int(1, 50) === 1) n7q('DELETE FROM n7k_online2 WHERE t < ?', [$t - 7 * 86400000]);
+    // por nombre: el aparato más activo de cada kine
+    $por = [];
+    foreach (n7q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 WHERE t > ? ORDER BY t DESC LIMIT 300', [$t - 12 * 3600000])->fetchAll() as $r) {
+        $sync = $g !== '' && $r['grupo'] === $g; $yo = $r['dev'] === $dev;
+        $est = (!$r['oculto'] && $r['t'] > $t - 32000) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');
+        if (!$sync && !$yo && $est !== 'on') continue;   // de los que no son de tu grupo, solo los que están usando la app
+        $k = mb_strtoupper($r['nombre']) . '|' . ($sync ? 1 : 0); $rank = ['on' => 3, 'aus' => 2, 'off' => 1][$est];
+        if (!isset($por[$k]) || $rank > $por[$k]['r'] || $yo) $por[$k] = ['n' => $r['nombre'], 'yo' => $yo || !empty($por[$k]['yo']), 'sync' => $sync, 'e' => $yo ? 'on' : $est, 'r' => $rank, 'v' => (int)$r['t']];
+    }
+    $l = array_values(array_map(fn($x) => ['n' => $x['n'], 'yo' => $x['yo'], 'sync' => $x['sync'], 'e' => $x['e'], 'v' => $x['v']], $por));
+    usort($l, fn($a, $b) => [$b['yo'], ['on' => 3, 'aus' => 2, 'off' => 1][$b['e']], $a['n']] <=> [$a['yo'], ['on' => 3, 'aus' => 2, 'off' => 1][$a['e']], $b['n']]);
+    n7json(200, ['l' => $l, 't' => (int)(microtime(true) * 1000)]);
+}
+if ($a === 'sync') {
+    $c = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($b['code'] ?? '')));
+    if (!preg_match('/^[A-Z2-9]{10}$/', $c)) n7json(400, ['error' => 'Código inválido.']);
+    $in = is_array($b['p'] ?? null) ? array_slice($b['p'], 0, 600) : [];
+    $pdo = n7db(); $pdo->beginTransaction();
+    $row = n7q('SELECT data FROM n7k_sync WHERE code = ? FOR UPDATE', [$c])->fetch();
+    if (!$row) { $pdo->rollBack(); n7json(404, ['error' => 'Ese código no existe.']); }
+    $m = [];
+    foreach (json_decode($row['data'], true) ?: [] as $p) if (isset($p['id'])) $m[(string)$p['id']] = $p;
+    foreach ($in as $p) {
+        if (!is_array($p) || !isset($p['id'])) continue; $k = (string)$p['id'];
+        if (!isset($m[$k]) || (int)($p['u'] ?? 0) > (int)($m[$k]['u'] ?? 0)) { $p['_s'] = $t; $m[$k] = $p; }   // _s: cuándo lo recibió el server
+    }
+    $desde = (int)($b['desde'] ?? 0);
+    // limpieza: borrados de hace más de 3 días y pacientes de hace más de 30
+    $m = array_filter($m, fn($p) => !(!empty($p['del']) && (int)($p['u'] ?? 0) < $t - 3 * 86400000) && (int)($p['lleg'] ?? $t) > $t - 30 * 86400000);
+    $data = json_encode(array_values($m), JSON_UNESCAPED_UNICODE);
+    if (strlen($data) > 2000000) { $pdo->rollBack(); n7json(413, ['error' => 'Demasiados datos.']); }
+    n7q('UPDATE n7k_sync SET data = ?, t = ? WHERE code = ?', [$data, $t, $c]); $pdo->commit();
+    // solo lo que cambió desde la última vez que preguntó este celu (así gasta poquitos datos)
+    $out = $desde > 0 ? array_values(array_filter($m, fn($p) => (int)($p['_s'] ?? 0) > $desde)) : array_values($m);
+    $gn = null; try { $gn = n7q('SELECT nombre FROM n7k_grupos WHERE code = ?', [$c])->fetchColumn() ?: null; } catch (Throwable $e) {}
+    n7json(200, ['p' => $out, 't' => $t, 'g' => $gn]);
+}
+n7json(404, ['error' => 'No existe.']);

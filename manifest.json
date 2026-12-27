@@ -1,0 +1,43 @@
+{
+ "name": "Kinesa",
+ "short_name": "Kinesa",
+ "start_url": "/index.html",
+ "scope": "/",
+ "display": "fullscreen",
+ "orientation": "portrait",
+ "background_color": "#125b50",
+ "theme_color": "#125b50",
+ "icons": [
+  {
+   "src": "splash-192.png?v=4",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "splash-512.png?v=4",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-mask.png?v=4",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-192.png?v=4",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "/",
+ "description": "Jornada del consultorio: pacientes y TENS",
+ "lang": "es-AR",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ]
+}

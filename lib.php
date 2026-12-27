@@ -1,0 +1,84 @@
+<?php
+// ============================================================
+//  Kinesa · base común (base de datos, sesiones, avisos push). La usan sync.php, push.php, admin.php y cron.php.
+//  Los datos de la base van en config.php (NO está en el repo: copiá config.ejemplo.php y completalo en el hosting).
+// ============================================================
+declare(strict_types=1);
+if (!is_file(__DIR__ . '/config.php')) { http_response_code(500); header('Content-Type: text/plain; charset=utf-8'); exit("Falta config.php: copiá config.ejemplo.php como config.php y poné los datos de tu base MySQL.\n"); }
+require_once __DIR__ . '/config.php';
+date_default_timezone_set('America/Argentina/Buenos_Aires');
+
+function n7db(): PDO {
+    static $pdo = null;
+    if ($pdo) return $pdo;
+    $pdo = new PDO('mysql:host=' . DB_HOST . ';port=' . (defined('DB_PORT') ? DB_PORT : '3306') . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS,
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false]);
+    nkInstalar($pdo);
+    return $pdo;
+}
+function n7q(string $sql, array $p = []): PDOStatement { $st = n7db()->prepare($sql); $st->execute($p); return $st; }
+// Tablas de Kinesa (se crean solas la primera vez)
+function nkInstalar(PDO $pdo): void {
+    $marca = sys_get_temp_dir() . '/kinesa-tablas-' . md5(DB_NAME . DB_HOST) . '-v1';
+    if (is_file($marca)) return;
+    $o = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    foreach ([
+        "CREATE TABLE IF NOT EXISTS n7_clave (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) $o",
+        "CREATE TABLE IF NOT EXISTS n7k_sync (code CHAR(10) PRIMARY KEY, data MEDIUMTEXT NOT NULL, t BIGINT NOT NULL) $o",
+        "CREATE TABLE IF NOT EXISTS n7k_grupos (code CHAR(10) PRIMARY KEY, nombre VARCHAR(60) NOT NULL, miembros TEXT NOT NULL, creado BIGINT NOT NULL) $o",
+        "CREATE TABLE IF NOT EXISTS n7k_online2 (dev CHAR(16) PRIMARY KEY, nombre VARCHAR(20) NOT NULL, grupo CHAR(12) NOT NULL DEFAULT '', t BIGINT NOT NULL, oculto TINYINT NOT NULL DEFAULT 0, KEY (t)) $o",
+        "CREATE TABLE IF NOT EXISTS n7k_avisos (id BIGINT AUTO_INCREMENT PRIMARY KEY, ep_hash CHAR(40) NOT NULL, endpoint VARCHAR(700) NOT NULL, p256dh VARCHAR(200) NOT NULL, auth VARCHAR(60) NOT NULL, tag VARCHAR(60) NOT NULL, cuando BIGINT NOT NULL, titulo VARCHAR(120) NOT NULL, texto VARCHAR(300) NOT NULL, KEY (cuando), KEY (ep_hash)) $o",
+    ] as $sql) $pdo->exec($sql);
+    @touch($marca);
+}
+function n7sesion(): void {
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    session_name('kinesa');
+    session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'cookie_secure' => n7https()]);
+}
+function n7https(): bool { return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'); }
+function n7csrf(): string { n7sesion(); if (empty($_SESSION['n7_csrf'])) $_SESSION['n7_csrf'] = bin2hex(random_bytes(16)); return $_SESSION['n7_csrf']; }
+function n7csrfOk(?string $t): bool { n7sesion(); return !empty($_SESSION['n7_csrf']) && is_string($t) && hash_equals($_SESSION['n7_csrf'], $t); }
+function n7json(int $c, $o): never { http_response_code($c); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($o, JSON_UNESCAPED_UNICODE); exit; }
+function n7b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+function n7b64ud(string $s): string { return (string)base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4)); }
+function n7ecPublico($k): string { $d = openssl_pkey_get_details($k)['ec']; return "\x04" . str_pad($d['x'], 32, "\0", STR_PAD_LEFT) . str_pad($d['y'], 32, "\0", STR_PAD_LEFT); }
+function n7ecDesdePunto(string $punto) {   // punto P-256 sin comprimir (65 bytes) → clave pública de OpenSSL
+    $der = hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200') . $punto;
+    return openssl_pkey_get_public("-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END PUBLIC KEY-----\n");
+}
+// Claves VAPID de Kinesa (se crean una vez y quedan en la base)
+function n7vapid(): array {
+    $v = n7q("SELECT v FROM n7_clave WHERE k = 'vapid'")->fetchColumn();
+    if ($v && ($j = json_decode($v, true))) return $j;
+    $k = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]); openssl_pkey_export($k, $pem);
+    $j = ['pem' => $pem, 'publica' => n7b64u(n7ecPublico($k))];
+    n7q("INSERT IGNORE INTO n7_clave (k, v) VALUES ('vapid', ?)", [json_encode($j)]);
+    return json_decode((string)n7q("SELECT v FROM n7_clave WHERE k = 'vapid'")->fetchColumn(), true);
+}
+// Manda un aviso a una suscripción. Devuelve el código HTTP (201 = ok; 404/410 = el celular ya no está)
+function n7webpush(array $sub, string $payload): int {
+    $vap = n7vapid(); $ua = n7b64ud($sub['p256dh']); $authS = n7b64ud($sub['auth']);
+    if (strlen($ua) !== 65 || strlen($authS) < 16) return 410;
+    $eph = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]); $asPub = n7ecPublico($eph);
+    $compartido = openssl_pkey_derive(n7ecDesdePunto($ua), $eph, 32); if ($compartido === false) return 410;
+    $ikm = hash_hmac('sha256', "WebPush: info\0" . $ua . $asPub . "\x01", hash_hmac('sha256', $compartido, $authS, true), true);
+    $sal = random_bytes(16); $prk = hash_hmac('sha256', $ikm, $sal, true);
+    $cek = substr(hash_hmac('sha256', "Content-Encoding: aes128gcm\0\x01", $prk, true), 0, 16);
+    $nonce = substr(hash_hmac('sha256', "Content-Encoding: nonce\0\x01", $prk, true), 0, 12);
+    $ct = openssl_encrypt($payload . "\x02", 'aes-128-gcm', $cek, OPENSSL_RAW_DATA, $nonce, $tag);
+    $cuerpo = $sal . pack('N', 4096) . chr(65) . $asPub . $ct . $tag;
+    // VAPID: JWT firmado con ES256 (OpenSSL firma en DER: se pasa a r||s)
+    $u = parse_url($sub['endpoint']); $aud = $u['scheme'] . '://' . $u['host'] . (isset($u['port']) ? ':' . $u['port'] : '');
+    $jwt = n7b64u('{"typ":"JWT","alg":"ES256"}') . '.' . n7b64u(json_encode(['aud' => $aud, 'exp' => time() + 43200, 'sub' => preg_match('#^https://#', $sub['base'] ?? '') ? $sub['base'] : 'mailto:avisos@kinesa.online']));
+    openssl_sign($jwt, $der, openssl_pkey_get_private($vap['pem']), OPENSSL_ALGO_SHA256);
+    $o = 3; $lr = ord($der[$o]); $r = substr($der, $o + 1, $lr); $o += 2 + $lr; $ls = ord($der[$o]); $s = substr($der, $o + 1, $ls);
+    $firma = str_pad(ltrim($r, "\0"), 32, "\0", STR_PAD_LEFT) . str_pad(ltrim($s, "\0"), 32, "\0", STR_PAD_LEFT);
+    $ch = curl_init($sub['endpoint']);
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/octet-stream', 'Content-Encoding: aes128gcm', 'TTL: 86400', 'Urgency: high',
+            'Authorization: vapid t=' . $jwt . '.' . n7b64u($firma) . ', k=' . $vap['publica']]]);
+    curl_exec($ch); $c = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    return $c;
+}
+// Encolar un aviso: quien = 'staff' (admins y moderadores), 'todos', o un SteamID (ese jugador). Lo manda cron.php.
