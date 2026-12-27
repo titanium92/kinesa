@@ -171,14 +171,23 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 #hNom .av{width:18px;height:18px;border-radius:50%;background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff40;color:#fff;font-size:8.5px;font-weight:800;letter-spacing:.02em;display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:370px){#hNom .hg{display:none}}#hNom .hn{font-weight:700;letter-spacing:.01em;color:#fff}#hNom .hg{font-weight:500;color:#ffffffa6;border-left:1px solid #ffffff40;padding-left:6px}
 .av.avc{width:26px;height:26px;border-radius:50%;background:var(--v);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-right:4px}
+.dicb{display:flex;align-items:center;gap:10px;width:100%;border:1.5px dashed #b9d9cf;background:linear-gradient(90deg,#eef8f4,#f7fbfa);border-radius:13px;padding:9px 11px;text-align:left;color:#0f5a4c;margin:2px 0}
+.dicb b{display:block;font-size:14px}.dicb small{display:block;font-size:11px;color:#5d7f78;font-weight:600;margin-top:1px}
+.dicb .mi{width:36px;height:36px;border-radius:50%;background:var(--v);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}.dicb .mi .ki{width:20px;height:20px;vertical-align:0;--ki2:#fff;--kio:.25}
+.micc{border:0;width:38px;height:38px;border-radius:50%;background:#e3f4ee;color:#0f5a4c;display:inline-flex;align-items:center;justify-content:center}.micc .ki{width:20px;height:20px;vertical-align:0}
+.dich{display:flex;align-items:center;gap:12px;margin-bottom:6px}.micg{border:0;width:58px;height:58px;border-radius:50%;background:var(--v);color:#fff;flex:none;display:flex;align-items:center;justify-content:center}.micg .ki{width:28px;height:28px;vertical-align:0;--ki2:#fff;--kio:.25}
+#dicO.esc .micg{animation:micP 1.3s infinite}@keyframes micP{0%{box-shadow:0 0 0 0 #1fa58c88}70%{box-shadow:0 0 0 16px #1fa58c00}100%{box-shadow:0 0 0 0 #1fa58c00}}
+.dest{font-weight:800;color:#17302f;font-size:15px}.dtxt{font-size:13.5px;color:#4a6a68;font-style:italic;margin-top:3px;min-height:18px}
+.dfila{display:flex;justify-content:space-between;align-items:center;background:#f3f7f6;border-radius:10px;padding:9px 11px;margin:8px 0;font-size:13.5px}.dfila>span{color:#6b8584;font-weight:700}.docu{font-style:normal;color:var(--r);font-size:11px;margin-left:4px}
+.dters{display:flex;flex-direction:column;gap:5px;margin:6px 0 10px}.dter{display:flex;align-items:center;gap:7px;background:#f1f6ff;border:1.5px solid #d6e2f5;color:#2b4c7e;border-radius:11px;padding:8px 10px;font-size:14px}
+.dter.ya{background:#e3f4ee;border-color:#bfe3d6;color:#0f5a4c}.dter em{font-style:normal;background:currentColor;color:#fff;border-radius:50%;width:19px;height:19px;font-size:11px;display:inline-flex;align-items:center;justify-content:center}.dter em{background:#2b4c7e}.dter.ya em{background:#0f5a4c}
+.dter span{font-weight:800}.dter small{margin-left:auto;font-size:11px;font-weight:800;opacity:.7;text-transform:uppercase}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden>⬇ Instalar</button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
  <section class="tab on" id="t-ahora"><div class="lista" id="lAhora"></div></section>
  <section class="tab" id="t-lug"><div class="mapa">
-  <div class="grupo">Boxes</div><div class="grid g5" id="mBox"></div>
-  <div class="grupo">Camillas gym</div><div class="grid g6" id="mCam"></div>
-  <div class="fila" style="flex:1;min-height:0" id="mCom"></div></div></section>
+  <div id="mAreas" class="lareas" style="max-height:none;overflow:visible"></div></div></section>
  <section class="tab" id="t-cons"><div class="lista" id="lCons"></div></section>
  <section class="tab" id="t-jor">
   <div class="sec" style="margin:0">⚡ Máquinas en uso ahora</div>
@@ -199,16 +208,20 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
  <button data-t="cons"><b><svg class="ki"><use href="img/iconos.svg#consultorio"/></svg></b>Consultorio</button>
  <button data-t="jor"><b><svg class="ki"><use href="img/iconos.svg#config"/></svg></b>Config</button>
 </nav>
+<div class="ov" id="dicO"><div class="h">
+ <div class="dich"><button class="micg" id="dMic"><svg class="ki"><use href="img/iconos.svg#mic"/></svg></button><div><div id="dEst" class="dest">Escuchando…</div><div id="dTxt" class="dtxt"></div></div></div>
+ <div id="dPrev"></div>
+ <div class="fila"><button class="btn" style="flex:1;padding:13px" id="dCanc">Cancelar</button><button class="grande" style="flex:2;margin:0" id="dOk" disabled>✓ Confirmar</button></div>
+</div></div>
 <div id="ingO"><div class="h" id="t-ing">
   <h2 style="font-size:17px">Nuevo paciente</h2>
   <label class="l">Apellido</label>
   <div class="fila"><input class="in" id="iAp" name="kinesa-apellido-paciente" type="search" inputmode="text" placeholder="Ej: GÓMEZ" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" enterkeyhint="done"><input class="in" type="time" id="iHo"></div>
+  <button class="dicb" id="bDic" hidden><span class="mi"><svg class="ki"><use href="img/iconos.svg#mic"/></svg></span><span><b>Dictar</b><small>«Gómez, box 3, onda corta 10, después TENS 15 y gym»</small></span></button>
   <div class="frec" id="frec"></div>
   <div id="paraW" style="display:none"><label class="l">Para</label><div class="kt" id="para" style="margin-top:4px"></div></div>
   <div id="secLug" style="display:contents"><label class="l">Lugar</label>
-  <div class="grupo">Boxes</div><div class="grid g5" id="gBox"></div>
-  <div class="grupo">Camillas gym</div><div class="grid g6" id="gCam"></div>
-  <div class="grid g2" id="gCom"></div></div>
+  <div id="gAreas" class="lareas" style="max-height:none;overflow:visible"></div></div>
   <div class="fila"><button class="btn" style="flex:1;padding:13px" id="bCanc">Cancelar</button><button class="grande" style="flex:2;margin:0" id="bIng" disabled>Ingresar → terapia</button></div>
  </div></div>
 <div id="lugO"><div class="h">
@@ -266,7 +279,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
  <button class="btn" style="padding:12px" id="syCerrar">Cerrar</button>
 </div></div>
 <div id="hoja"><div class="h">
- <h2>Terapia para <span id="hAp"></span></h2>
+ <h2 style="display:flex;align-items:center;gap:8px"><span style="flex:1">Terapia para <span id="hAp"></span></span><button class="micc" id="bDicH" hidden title="Dictar terapias"><svg class="ki"><use href="img/iconos.svg#mic"/></svg></button></h2>
  <div class="grupo"><svg class="ki"><use href="img/iconos.svg#terapias"/></svg> Fisioterapia · máquinas</div><div class="grid g4" id="hTer"></div>
  <div class="grupo"><svg class="ki"><use href="img/iconos.svg#gym"/></svg> Gimnasio</div><div class="grid g3" id="hGym"></div>
  <label class="l">Tiempo</label>
@@ -293,7 +306,7 @@ const dotK=n=>`<i class="kd ${estK(n)}"></i>`;
 const haceTxt=v=>{const m=Math.round((ahora()-v)/60000);return m<1?'recién':m<60?'hace '+m+' min':'hace '+Math.round(m/60)+' h'};
 const HS={};const hashP=p=>{const {u,...r}=p;return JSON.stringify(r)};
 function ajustarReloj(t0,t1,srv){if(!srv)return;const rtt=t1-t0;if(rtt>offRtt*1.5+300)return;offRtt=Math.min(offRtt,rtt);const o=srv-(t0+t1)/2;OFF=Math.abs(o-OFF)<1500&&OFF?OFF*0.7+o*0.3:o;try{localStorage.setItem('kinesa_off',Math.round(OFF))}catch(e){}}
-const BOX=Array.from({length:15},(_,i)=>'B'+(i+1)),CAM=Array.from({length:6},(_,i)=>'C'+(i+1)),COM=['Magneto','Gym'];
+
 const TER=['TENS','Onda corta','Magneto','Infrarrojo','Criógeno','Gym','Bicicleta','Cinta'];
 const SINT=['Gym'];const GYMS=['Gym','Bicicleta','Cinta'];
 const IC=(n,c)=>'<svg class="ki'+(c?' '+c:'')+'" aria-hidden="true"><use href="img/iconos.svg#'+n+'"/></svg>';
@@ -367,8 +380,8 @@ $('ingO').onclick=e=>{if(e.target.id==='ingO')cerrarIng()};
 // ---- ingreso
 let selL=null;
 let PARA='';function armarPara(cont,sel,fn){const cs=companeros();$(cont).innerHTML='';[['','👤 YO'],...cs.map(c=>[c,c])].forEach(([v,t])=>{const b=document.createElement('button');if(v)b.innerHTML=dotK(v)+esc(t);else b.textContent=t;if(sel===v)b.className='on';b.onclick=()=>fn(v);$(cont).appendChild(b)});return cs.length}
-function armarIng(){$('paraW').style.display=armarPara('para',PARA,v=>{PARA=v;armarIng()})?'':'none';const mk=(cont,arr)=>{$(cont).innerHTML='';arr.forEach(l=>{const b=document.createElement('button');b.className='lug'+(ocupado(l)?' ocu':'')+(selL===l?' sel':'');b.textContent=COM.includes(l)?'🪑 '+l:l.slice(1);b.onclick=()=>{if(ocupado(l)){toast(nomL(l)+' está ocupado');return}selL=l;armarIng();chk()};$(cont).appendChild(b)})};
- mk('gBox',BOX);mk('gCam',CAM);mk('gCom',COM);
+function armarIng(){$('paraW').style.display=armarPara('para',PARA,v=>{PARA=v;armarIng()})?'':'none';const mk=(cont,arr)=>{arr.forEach(x=>{const l=x.l;const b=document.createElement('button');b.className='lug'+(ocupado(l)?' ocu':'')+(selL===l?' sel':'');b.textContent=x.t==='c'&&+x.a.c===1?x.nom:x.num;b.onclick=()=>{if(ocupado(l)){toast(nomL(l)+' está ocupado');return}selL=l;armarIng();chk()};cont.appendChild(b)})};
+ {const W=$('gAreas');W.innerHTML='';LAY().forEach(a=>{const ls=LUGS().filter(x=>x.a.id===a.id);const t=document.createElement('div');t.className='grupo';t.innerHTML='<span class="kb">'+IC(areaIco(a))+'</span>'+esc(a.n);W.appendChild(t);const g=document.createElement('div');g.className='grid '+(a.t==='c'?'g2':ls.length>=10?'g5':ls.length>=6?'g6':'g4');W.appendChild(g);mk(g,ls)})}
  const sala=new Set(enSala().map(p=>p.ap));$('frec').innerHTML='';FREC.filter(n=>!sala.has(n)).slice(0,12).forEach(n=>{const b=document.createElement('button');b.innerHTML=`<span>${esc(n)}</span><i title="Borrar">×</i>`;
   b.onclick=e=>{if(e.target.tagName==='I'){FREC=FREC.filter(x=>x!==n);guardar();armarIng();toast(n+' borrado de sugerencias');return}$('iAp').value=n;chk()};$('frec').appendChild(b)})}
 const chk=()=>{$('bIng').disabled=!($('iAp').value.trim()&&(selL||!USA))};
@@ -377,6 +390,50 @@ $('bIng').onclick=()=>{const ap=$('iAp').value.trim().toUpperCase();if(!ap||(USA
  let lleg=ahora();const [h,m]=($('iHo').value||'').split(':').map(Number);if(!isNaN(h)){const d=new Date(ahora());d.setHours(h,m,0,0);lleg=d.getTime()}
  const p={id:ahora()*100+Math.floor(Math.random()*100),k:(PARA||KINE)||undefined,ap,lug:USA?selL:null,lleg,sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)];guardar();
  const paraOtro=PARA;$('iAp').value='';selL=null;PARA='';chk();pedirNotif();$('ingO').classList.remove('on');$('iAp').blur();ir('ahora');if(paraOtro){VER=paraOtro;toast('✓ '+ap+' para '+paraOtro)}abrirHoja(p)};
+// ---------- DICTADO: «Gómez, box 3, onda corta 10, después TENS 15 y gym» ----------
+const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+const sinT=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const NUMW={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,sesenta:60};
+const DTER=[[/^(onda|ondas|ondacorta|diatermia)$/,'Onda corta',1],[/^(tens|tenz|tems|ten|tes|electro|electroestimulacion)$/,'TENS'],[/^(magneto|magnetoterapia|magnetos|magnetico)$/,'Magneto'],[/^(infrarrojo|infrarojo|infra|infrarrojos|lampara)$/,'Infrarrojo'],[/^(criogeno|crio|crioterapia|hielo|frio)$/,'Criógeno'],[/^(gym|gim|gimnasio|yim|jim|gimnacio)$/,'Gym'],[/^(bici|bicicleta|bicis)$/,'Bicicleta'],[/^(cinta|caminadora)$/,'Cinta']];
+const RELL=new Set(['paciente','ingresar','ingreso','ingresa','nuevo','nueva','el','la','senor','senora','sr','sra','agregar','anota','anotar','apellido','con','en','y','despues','luego','sigue','mas','a','al','de','por','minutos','minuto','min','mins','hace','hacer','que','le','lo','va','pone','poner','ponele','arranca','primero']);
+function dicParse(txt,conAp){
+ const ow0=txt.replace(/[,.;:!?¿¡«»"]/g,' ').split(/\s+/).filter(Boolean),w=[],ow=[];
+ for(let i=0;i<ow0.length;i++){const a=sinT(ow0[i]),b=sinT(ow0[i+1]||''),c=sinT(ow0[i+2]||'');
+  if(a==='media'&&b==='hora'){w.push('30');ow.push('30');i++;continue}
+  if((a==='veinte'||a==='cuarenta')&&b==='y'&&c==='cinco'){w.push(a==='veinte'?'25':'45');ow.push('');i+=2;continue}
+  w.push(NUMW[a]!=null?String(NUMW[a]):a);ow.push(ow0[i])}
+ const ters=[];let lug=null,fin=w.length;const unid=LUGS().map(x=>({x,u:sinT(x.a.u).split(/\s+/)[0],n:x.num}));
+ for(let i=0;i<w.length;i++){const k=w[i];
+  // lugar: «box 3», «camilla 2», «pileta 1»…
+  const ul=unid.filter(o=>o.u===k||o.u+'s'===k);if(ul.length&&w[i+1]&&/^\d+$/.test(w[i+1])){const o=ul.find(o=>o.n===w[i+1]);if(o){lug=o.x.l;fin=Math.min(fin,i);i++;continue}}
+  const m=DTER.find(([r])=>r.test(k));if(!m)continue;fin=Math.min(fin,i);if(m[2]&&w[i+1]==='corta')i++;
+  let min=0;for(let j=i+1;j<Math.min(w.length,i+4);j++){if(/^\d+$/.test(w[j])){min=+w[j];i=j;break}if(DTER.some(([r])=>r.test(w[j])))break}
+  if(TER.includes(m[1]))ters.push({n:m[1],min:Math.min(min,120)})}
+ const ap=conAp?ow.slice(0,fin).filter((x,i)=>!RELL.has(w[i])&&!/^\d+$/.test(w[i])).join(' ').toUpperCase():'';
+ return {ap,lug,ters}}
+let dRec=null,dModo=null,dRes=null,dPac=null;
+function dicPrev(){const r=dRes;if(!r){$('dPrev').innerHTML='';$('dOk').disabled=true;return}
+ const ya=dPac&&dPac.ter.some(t=>!t.saq);
+ let h='';if(dModo==='ing'){h+=`<label class="l">Apellido</label><input class="in" id="dAp" value="${esc(r.ap)}" autocomplete="off" data-lpignore="true" data-1p-ignore>`;
+  h+=`<div class="dfila"><span>Lugar</span><b>${r.lug?esc(nomL(r.lug))+(ocupado(r.lug)?' <em class="docu">ocupado · queda sin lugar</em>':''):'<span class="mut">sin lugar (lo elegís después)</span>'}</b></div>`}
+ h+=r.ters.length?'<div class="dters">'+r.ters.map((x,i)=>`<div class="dter${i===0&&!ya?' ya':''}"><em>${i+1}</em>${ico(x.n)} <b>${esc(x.n)}</b>${x.min?` <span>${x.min}'</span>`:''}<small>${i===0&&!ya?'arranca ya':'sigue'}</small></div>`).join('')+'</div>':'<div class="mut" style="margin:8px 2px">No escuché ninguna terapia (podés agregarlas después).</div>';
+ $('dPrev').innerHTML=h;const a=$('dAp');const ok=()=>{$('dOk').disabled=dModo==='ing'?!(a&&a.value.trim()):!r.ters.length};if(a)a.oninput=ok;ok()}
+function dicEscuchar(){if(!SRec)return;try{dRec&&dRec.abort()}catch(e){}
+ const rec=new SRec();dRec=rec;rec.lang='es-AR';rec.interimResults=true;rec.maxAlternatives=1;rec.continuous=false;let fin='';
+ $('dicO').classList.add('on','esc');$('dEst').textContent='Escuchando… hablá tranquilo';$('dTxt').textContent='';$('dPrev').innerHTML='';$('dOk').disabled=true;
+ rec.onresult=e=>{let tmp='';fin='';for(const x of e.results){if(x.isFinal)fin+=x[0].transcript;else tmp+=x[0].transcript}$('dTxt').textContent='«'+(fin+tmp).trim()+'»'};
+ rec.onerror=e=>{$('dicO').classList.remove('esc');$('dEst').textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Permití el micrófono para dictar':e.error==='no-speech'?'No te escuché. Tocá el micrófono y probá de nuevo':'No se pudo escuchar. Probá de nuevo'};
+ rec.onend=()=>{$('dicO').classList.remove('esc');const txt=fin||($('dTxt').textContent||'').replace(/[«»]/g,'');if(!txt.trim())return;$('dEst').textContent='Esto entendí:';dRes=dicParse(txt,dModo==='ing');dicPrev()};
+ try{rec.start()}catch(e){$('dEst').textContent='No se pudo usar el micrófono'}}
+function dicAbrir(modo,p){dModo=modo;dPac=p||null;dRes=null;if(modo==='ing')$('ingO').classList.remove('on');else $('hoja').classList.remove('on');dicEscuchar()}
+function dicCerrar(){try{dRec&&dRec.abort()}catch(e){}$('dicO').classList.remove('on','esc')}
+if(SRec){$('bDic').hidden=false;$('bDicH').hidden=false}
+$('bDic').onclick=()=>dicAbrir('ing');$('bDicH').onclick=()=>dicAbrir('hoja',hP);$('dMic').onclick=()=>dicEscuchar();
+$('dCanc').onclick=dicCerrar;$('dicO').onclick=e=>{if(e.target.id==='dicO')dicCerrar()};
+$('dOk').onclick=()=>{const r=dRes;if(!r)return;let p=dPac;
+ if(dModo==='ing'){const ap=($('dAp').value||'').trim().toUpperCase();if(!ap)return;p={id:ahora()*100+Math.floor(Math.random()*100),k:KINE||undefined,ap,lug:r.lug&&!ocupado(r.lug)?r.lug:null,lleg:ahora(),sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)]}
+ if(!p)return;const ya=p.ter.some(t=>!t.saq);r.ters.forEach((x,i)=>{if(i===0&&!ya)empezarSig(p,x);else(p.sig=p.sig||[]).push({n:x.n,min:x.min})});
+ guardar();dicCerrar();ir('ahora');toast('✓ '+p.ap+(r.ters.length?' · '+r.ters.map(x=>x.n).join(' → '):''));if(dModo==='ing')pedirNotif();render()};
 function pedirNotif(){if(NAT)return;try{if(!SUB||('Notification'in window&&Notification.permission==='default'))activarAvisos(false)}catch(e){}}
 // ---- hoja de terapias
 let hP=null,hT=null,hM=null;
@@ -471,10 +528,10 @@ function render(){
   if(A.length){const h=document.createElement('div');h.className='sec';h.style.cssText='display:flex;align-items:center';h.innerHTML='<span style="flex:1">En sesión · '+A.length+'</span>';const og=document.createElement('button');og.className='vista';og.style.marginRight='5px';og.textContent={tiempo:'⏱ Por tiempo',box:'📍 Por box',llegada:'🕐 Por llegada'}[ORD];og.onclick=()=>{ORD={tiempo:'box',box:'llegada',llegada:'tiempo'}[ORD];try{localStorage.setItem('kinesa_ord',ORD)}catch(e){}toast({tiempo:'Ordenado por tiempo que queda',box:'Ordenado por box',llegada:'Ordenado por llegada'}[ORD]);render()};h.appendChild(og);const tg=document.createElement('button');tg.className='vista';tg.textContent=COMP?'▦ Detalle':'☰ Compacta';tg.onclick=()=>{COMP=!COMP;ABIERTO=null;try{localStorage.setItem('kinesa_comp',COMP?'1':'0')}catch(e){}render()};h.appendChild(tg);L.appendChild(h);const ordBox=l=>{if(!l)return 9999;const i=LUGS().findIndex(x=>x.l===l);return i<0?9998:i};
   A.sort(ORD==='box'?(a,b)=>ordBox(a.lug)-ordBox(b.lug)||a.lleg-b.lleg:ORD==='llegada'?(a,b)=>a.lleg-b.lleg:(a,b)=>pr(a)-pr(b)||a.lleg-b.lleg).forEach(p=>COMP&&ABIERTO!==p.id?fila(p,L):tarjeta(p,L))}
   if(E.length){const sp=document.createElement('div');sp.style.cssText='flex:1 0 6px';L.appendChild(sp);const h=document.createElement('div');h.className='sec';h.style.color='#b07000';h.textContent='Sin evolucionar · '+E.length;L.appendChild(h);E.forEach(p=>mini(p,L))}}
- if(tabOn('lug')){const mk=(cont,arr)=>{$(cont).innerHTML='';arr.forEach(l=>{const p=A.find(x=>x.lug===l);const b=document.createElement('button');b.className='lug'+(p?' ocu':'')+(p&&p.ter.some(t=>!t.saq&&t.min)?' tn':'');
-   b.innerHTML=`${l.slice(1)}${p?'<small>'+esc(p.ap)+'</small>':''}`;b.onclick=()=>{if(p)ir('ahora');else{selL=l;ir('ing')}};$(cont).appendChild(b)})};
-  mk('mBox',BOX);mk('mCam',CAM);$('mCom').innerHTML='';COM.forEach(l=>{const ps=A.filter(x=>x.lug===l);const b=document.createElement('button');b.className='lug comp'+(ps.length?' ocu':'');
-   b.innerHTML=`<b>🪑 ${l} · ${ps.length}</b><span>${ps.map(x=>esc(x.ap)).join(', ')||'Libre'}</span>`;b.onclick=()=>{if(ps.length)ir('ahora');else{selL=l;ir('ing')}};$('mCom').appendChild(b)})}
+ if(tabOn('lug')){const W=$('mAreas');W.innerHTML='';LAY().forEach(a=>{const ls=LUGS().filter(x=>x.a.id===a.id);const t=document.createElement('div');t.className='grupo';t.innerHTML='<span class="kb">'+IC(areaIco(a))+'</span>'+esc(a.n);W.appendChild(t);
+   const g=document.createElement('div');g.className=a.t==='c'?'fila':'grid '+(ls.length>=10?'g5':ls.length>=6?'g6':'g4');W.appendChild(g);
+   ls.forEach(x=>{const l=x.l;const b=document.createElement('button');if(x.t==='c'){const ps=A.filter(p=>p.lug===l);b.className='lug comp'+(ps.length?' ocu':'');b.innerHTML=`<b>${esc(+a.c===1?x.nom:x.num)} · ${ps.length}</b><span>${ps.map(p=>esc(p.ap)).join(', ')||'Sin pacientes aún'}</span>`;b.onclick=()=>{if(ps.length)ir('ahora');else{selL=l;ir('ing')}}}
+    else{const p=A.find(y=>y.lug===l);b.className='lug'+(p?' ocu':'')+(p&&p.ter.some(t=>!t.saq&&t.min)?' tn':'');b.innerHTML=`${esc(x.num)}${p?'<small>'+esc(p.ap)+'</small>':''}`;b.onclick=()=>{if(p)ir('ahora');else{selL=l;ir('ing')}}}g.appendChild(b)})})}
  if(tabOn('cons')){const L=$('lCons');const A2=enSala();const oc={};A2.forEach(p=>{if(p.lug)(oc[p.lug]=oc[p.lug]||[]).push(p)});
   const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length)return '';const t=v.sort((a,b)=>resto(a)-resto(b))[0],r=resto(t);return `<i class="${r<=0?'cf':r<=120000?'cp':''}">${esc(t.n)} ${r<=0?'¡TIEMPO!':mmss(r)}</i>`};
   const cel=(l,txt)=>{const ps=oc[l]||[];const eqx=eqDe(l);return `<div class="cc${ps.length?' oc':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}">${txt?`<b>${txt}</b>`:ps.length?'':'<span class="vac">Sin pacientes aún</span>'}${eqx?`<em class="ceq">${eqH(eqx)}</em>`:''}${ps.map(p=>`<small>${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
