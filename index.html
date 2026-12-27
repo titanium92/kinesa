@@ -235,6 +235,9 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .sgc{display:flex!important;width:100%;padding:4px 4px 4px 7px!important;gap:7px!important;border-radius:10px!important}
 .sgc .sgn{flex:1;min-width:0;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}.sgc .sgn small{margin-left:2px}
 .sgc em{flex:none}.sgc .sgo{padding:6px 11px!important;font-size:12.5px!important}
+.cc i{display:flex!important;flex-direction:column;align-items:center;line-height:1.05;margin-top:2px;white-space:nowrap}
+.cc i u{text-decoration:none;font-size:9px;font-weight:800;letter-spacing:.06em;opacity:.85}.cc i b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.cc i.cs b{font-size:11px;font-weight:700}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -454,7 +457,7 @@ $('bIng').onclick=()=>{const ap=$('iAp').value.trim().toUpperCase();if(!ap||(USA
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const sinT=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const NUMW={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,sesenta:60};
-const DTER=[[/^(onda|ondas|ondacorta|diatermia)$/,'Onda corta',1],[/^(tens|tenz|tems|ten|tes|tenss|electro|electros|electrodo|electrodos|electroestimulacion|electroestimulador|estimulador|corriente|corrientes)$/,'TENS'],[/^(magneto|magnetoterapia|magnetos|magnetico)$/,'Magneto'],[/^(infrarrojo|infrarojo|infra|infrarrojos|lampara|lamparita)$/,'Infrarrojo',2],[/^(criogeno|crio|crioterapia|hielo|frio)$/,'Criógeno'],[/^(gym|gim|gimnasio|yim|jim|gimnacio)$/,'Gym'],[/^(bici|bicicleta|bicis)$/,'Bicicleta'],[/^(cinta|caminadora)$/,'Cinta']];
+const DTER=[[/^(onda|ondas|ondacorta|diatermia|oc)$/,'Onda corta',1],[/^(tens|tenz|tems|ten|tes|tenss|electro|electros|electrodo|electrodos|electroestimulacion|electroestimulador|estimulador|corriente|corrientes)$/,'TENS'],[/^(magneto|magnetoterapia|magnetos|magnetico|mag)$/,'Magneto'],[/^(infrarrojo|infrarojo|infra|infrarrojos|lampara|lamparita|ir)$/,'Infrarrojo',2],[/^(criogeno|crio|crioterapia|hielo|frio)$/,'Criógeno'],[/^(gym|gim|gimnasio|yim|jim|gimnacio)$/,'Gym'],[/^(bici|bicicleta|bicis)$/,'Bicicleta'],[/^(cinta|caminadora)$/,'Cinta']];
 const RELL=new Set(['paciente','ingresar','ingreso','ingresa','nuevo','nueva','el','la','senor','senora','sr','sra','agregar','anota','anotar','apellido','con','en','y','despues','luego','sigue','mas','a','al','de','por','minutos','minuto','min','mins','hace','hacer','que','le','lo','va','pone','poner','ponele','arranca','primero','para','tiene','hoy','ahora','vino','llego','entra','entro','esta','y','e','despues','sesion','terapia','terapias']);
 function dicParse(txt,conAp){
  const ow0=txt.replace(/[°º#]/g,' ').replace(/([a-záéíóúñ])(\d)/gi,'$1 $2').replace(/(\d)([a-záéíóúñ])/gi,'$1 $2').replace(/[,.;:!?¿¡«»"]/g,' ').split(/\s+/).filter(Boolean),w=[],ow=[];
@@ -645,7 +648,9 @@ function render(){if(accP!==null)setTimeout(llenarAcc,0);
    ls.forEach(x=>{const l=x.l;const b=document.createElement('button');if(x.t==='c'){const ps=A.filter(p=>p.lug===l);b.className='lug comp'+(ps.length?' ocu':'');b.innerHTML=`<b>${esc(+a.c===1?x.nom:x.num)} · ${ps.length}</b><span>${ps.map(p=>esc(p.ap)).join(', ')||'Sin pacientes aún'}</span>`;b.onclick=()=>{if(ps.length)ir('ahora');else{selL=l;ir('ing')}}}
     else{const p=A.find(y=>y.lug===l);b.className='lug'+(p?' ocu':'')+(p&&p.ter.some(t=>!t.saq&&t.min)?' tn':'');b.innerHTML=`${esc(x.num)}${p?'<small>'+esc(p.ap)+'</small>':''}`;b.onclick=()=>{if(p)ir('ahora');else{selL=l;ir('ing')}}}g.appendChild(b)})})}
  if(tabOn('cons')){const L=$('lCons');const A2=enSala();const oc={};A2.forEach(p=>{if(p.lug)(oc[p.lug]=oc[p.lug]||[]).push(p)});
-  const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length)return '';const t=v.sort((a,b)=>resto(a)-resto(b))[0],r=resto(t);return `<i class="${r<=0?'cf':r<=120000?'cp':''}">${esc(t.n)} ${r<=0?'¡TIEMPO!':mmss(r)}</i>`};
+  const ABR={'Onda corta':'OC','Infrarrojo':'IR','TENS':'TENS','Magneto':'MAG','Criógeno':'CRIO','Bicicleta':'BICI','Cinta':'CINTA','Gym':'GYM'};const abr=n=>ABR[n]||String(n).slice(0,5).toUpperCase();
+const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length){const g=p.ter.find(t=>!t.saq);return g?`<i class="cs"><u>${esc(abr(g.n))}</u><b>${durM(ahora()-g.ini)}</b></i>`:''}
+ const t=v.sort((a,b)=>resto(a)-resto(b))[0],r=resto(t);return `<i class="${r<=0?'cf':r<=120000?'cp':''}"><u>${esc(abr(t.n))}${v.length>1?' +'+(v.length-1):''}</u><b>${r<=0?'+'+durS(-r):mmss(r)}</b></i>`};
   const cel=(l,txt)=>{const ps=oc[l]||[];const eqx=eqDe(l);return `<div class="cc${ps.length?' oc':''}${ps.some(p=>p.ter.some(t=>!t.saq&&t.min&&resto(t)<=0))?' vto':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}" data-l="${esc(l)}"${ps.length===1?` data-pid="${esc(String(ps[0].id))}"`:''}>${txt?`<b>${txt}</b>`:ps.length?'':'<span class="vac">Sin pacientes aún</span>'}${eqx?`<em class="ceq">${eqH(eqx)}</em>`:''}${ps.map(p=>`<small data-pid="${esc(String(p.id))}">${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
   const sinL=A2.filter(p=>!p.lug||!lugInfo(p.lug));
   L.innerHTML=`<div class="sec" style="margin:0">${IC('consultorio')} ${esc(GNOM||'Consultorio')} · ${A2.length} en sesión</div>
@@ -708,7 +713,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='90';
+const KVER='91';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
