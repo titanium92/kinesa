@@ -230,6 +230,11 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .cc.vto{background:#fdeeec!important;border-color:#d64533!important;box-shadow:0 0 0 1.5px #d6453355}.cc.vto small{color:#a8281a}
 .ilug{background:#e3f4ee;color:#0f5a4c;border-radius:10px;padding:8px 11px;font-size:13.5px;font-weight:700}.ilug .ki{width:16px;height:16px;vertical-align:-3px}
 .sinl{display:flex;flex-wrap:wrap;gap:6px}.sinl button{border:1.5px solid #d4dfdf;background:#fff;border-radius:10px;padding:7px 11px;font-weight:800;font-size:13px;color:var(--t)}.sinl small{color:var(--g);font-weight:700}
+.sigue{flex-direction:column!important;align-items:stretch!important;gap:5px!important}
+.sgt{margin:0 0 1px 2px!important}
+.sgc{display:flex!important;width:100%;padding:4px 4px 4px 7px!important;gap:7px!important;border-radius:10px!important}
+.sgc .sgn{flex:1;min-width:0;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}.sgc .sgn small{margin-left:2px}
+.sgc em{flex:none}.sgc .sgo{padding:6px 11px!important;font-size:12.5px!important}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -599,7 +604,7 @@ function tarjeta(p,lista,nro){const c=document.createElement('div');const vivas=
    d.innerHTML=`<span class="nm">${f?IC('alarma','alm')+' ':ico(t.n)+' '}${esc(t.n)}</span>`+(t.min?`<span>${f?'¡TIEMPO! <small class="extra">+'+durS(-r)+'</small>':mmss(r)}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,100*r/(t.min*60000)))}%;background:hsl(${Math.round(120*Math.max(0,Math.min(1,r/(t.min*60000))))},78%,43%)"></i></div>`:`<span class="enc"><i></i>en curso · ${durM(ahora()-t.ini)}</span>`);
    if(t.min&&!f){const b=document.createElement('button');b.textContent='+5';b.onclick=()=>{t.min+=5;t.av=0;guardar();render()};d.appendChild(b)}
    const ok=document.createElement('button');ok.className='ok';ok.textContent=t.min?'✓ Saqué':'✓ Terminó';ok.onclick=()=>accion('Sacaste '+t.n+' a '+p.ap+(p.sig&&p.sig.length?' · sigue '+p.sig[0].n:''),()=>{t.saq=ahora();salioMag(p)});d.appendChild(ok);const x=document.createElement('button');x.className='bx';x.title='Borrar (me equivoqué)';x.textContent='✕';x.onclick=()=>borrarT(t);d.appendChild(x);T.appendChild(d)});c.appendChild(T)}
- if(!p.sal&&p.sig&&p.sig.length){const d=document.createElement('div');d.className='sigue';d.innerHTML='<span class="sgt">Sigue</span>';p.sig.forEach((x,i)=>{const e=document.createElement('span');e.className='sgc';e.innerHTML=`<em>${i+1}</em>${ico(x.n)} ${esc(x.n)}${x.min?` <small>${Math.round(x.min)}'</small>`:''}`;
+ if(!p.sal&&p.sig&&p.sig.length){const d=document.createElement('div');d.className='sigue';d.innerHTML='<span class="sgt">Sigue</span>';p.sig.forEach((x,i)=>{const e=document.createElement('span');e.className='sgc';e.innerHTML=`<em>${i+1}</em><span class="sgn">${ico(x.n)} ${esc(x.n)}${x.min?` <small>${Math.round(x.min)}'</small>`:''}</span>`;
   const go=document.createElement('button');go.className='sgo';go.textContent='▶ Empezar';go.onclick=()=>accion('Empezó '+x.n+' · '+p.ap,()=>empezarSig(p,x));
   const del=document.createElement('button');del.className='bx';del.textContent='✕';del.title='Quitar';del.onclick=()=>accion('Quitaste '+x.n+' de lo que sigue',()=>{p.sig=p.sig.filter(y=>y!==x);if(!p.sig.length)delete p.sig});
   e.appendChild(go);e.appendChild(del);d.appendChild(e)});c.appendChild(d)}
@@ -703,7 +708,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='89';
+const KVER='90';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
