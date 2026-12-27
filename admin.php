@@ -285,16 +285,18 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 .tabs a{display:inline-flex;align-items:center;gap:6px}.tabs a .ki{width:17px;height:17px;vertical-align:0;--kio:.22}
 .vac{color:#9fb3b1;font-size:12px;font-weight:700;padding:4px 2px}.cel.sala{min-height:0!important}
 .sig{display:block;font-size:10.5px;font-weight:700;color:#2b4c7e;margin-top:2px}
+.tg{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:800}.tg.r{background:#fde4e4;color:#b43b30}.tg.a{background:#fff3dc;color:#9a6400}.tg.v{background:#e0f4ea;color:#17784a}.tg.b{background:#e6f0ff;color:#2b4c7e}
+button .ki,summary .ki,.inv .ki,td .ki{width:16px;height:16px;vertical-align:-3px}.ib{padding:6px 8px!important}.ib .ki{width:17px;height:17px}
 </style></head><body>
 <header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
-<?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700">🏢 <?= $h($clNom) ?></span><?php endif; ?>
+<?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700"><?= $IC('clinica') ?> <?= $h($clNom) ?></span><?php endif; ?>
 <div class="s"><?= $h($yo['nombre']) ?> · <a href="/admin?salir=1" style="color:#fff">salir</a><br><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
 <nav class="tabs"><a href="#consultorio"><?= $IC('consultorio') ?> Consultorio</a><a href="#resumen"><?= $IC('resumen') ?> Resumen</a><a href="#kines"><?= $IC('kine') ?> Kines</a><a href="#grupos"><?= $IC('grupo') ?> Grupos</a><a href="#fisios"><?= $IC('celular') ?> Dispositivos</a><?php if ($SUPER): ?><a href="#clinicas"><?= $IC('clinica') ?> Clínicas</a><?php endif; ?></nav>
 <main>
 <?php if ($ok): ?><div class="ok"><?= $h($ok) ?></div><?php endif; ?>
 <?php if ($link): ?><section class="lnk"><h2><span class="kb"><?= $IC('link') ?></span> Link para <?= $h($link['n']) ?> <span class="mut">· usuario «<?= $h($link['u']) ?>»</span></h2>
  <div class="mono lurl"><?= $h($link['url']) ?></div>
- <div class="fila" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="sec" data-copy="<?= $h($link['url']) ?>">📋 Copiar link</button>
+ <div class="fila" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="sec" data-copy="<?= $h($link['url']) ?>"><?= $IC('copiar') ?> <span>Copiar link</span></button>
  <a class="sec" target="_blank" rel="noopener" href="https://wa.me/?text=<?= rawurlencode('Hola ' . $link['n'] . '! Tu cuenta de Kinesa: abrí este link en el celu y creá tu contraseña (usuario: ' . $link['u'] . '). ' . $link['url']) ?>">WhatsApp</a>
  <button type="button" class="sec" data-qr="<?= $h($link['url']) ?>">QR</button></div>
  <p class="mut" style="margin-top:6px"><?= !empty($link['reset']) ? 'Con este link elige una contraseña nueva (la anterior deja de andar). ' : '' ?>Vale 7 días y sirve una sola vez. Guardalo ahora: no se vuelve a mostrar (si se pierde, generás otro).<?= !empty($link['adm']) ? ' Como es admin, después entra a ' . $h(preg_replace('#/index\.html$#', '/admin', $base)) . ' con su usuario.' : '' ?></p></section><?php endif; ?>
@@ -303,13 +305,13 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 <div class="fis">
 <?php foreach ($fis as $k => $f): $a = $act[$k] ?? []; $ss = $a['sala'] ?? []; $cn = $gh[$f['g']] ?? ''; ?>
  <div class="fi <?= $f['e'] ?>"><div class="fh"><span class="d <?= $f['e'] ?>"></span><b><?= $h($f['n'] ?: 'Sin nombre') ?></b><span class="mut"><?= $cn ? $h($gmeta[$cn]['n'] ?? 'grupo') : 'sin grupo' ?></span></div>
-  <div class="mut" style="margin:2px 0 6px"><?= ['on' => '🟢 usando la app', 'aus' => '🟠 ausente · ' . $h($hace($f['t'])), 'off' => '🔴 desconectado · ' . $h($hace($f['t']))][$f['e']] ?><?= !empty($a['u']) ? ' · último movimiento ' . $h($hace((int)$a['u'])) : '' ?></div>
+  <div class="mut" style="margin:2px 0 6px"><?= ['on' => '<span class="d on"></span>usando la app', 'aus' => '<span class="d aus"></span>ausente · ' . $h($hace($f['t'])), 'off' => '<span class="d off"></span>desconectado · ' . $h($hace($f['t']))][$f['e']] ?><?= !empty($a['u']) ? ' · último movimiento ' . $h($hace((int)$a['u'])) : '' ?></div>
   <?php if ($ss): ?><div class="mut" style="font-weight:700;margin-bottom:3px">Atendiendo <?= count($ss) ?>:</div>
    <?php foreach ($ss as $p): ?><div class="fp"><b><?= $h($p['ap'] ?? '') ?></b><?= !empty($p['lug']) ? ' <span class="mut">' . $h($nomL($p['lug'])) . '</span>' : '' ?>
     <?php $hay = 0; foreach ($p['ter'] ?? [] as $x) { if (!empty($x['saq'])) continue; $hay = 1; if (!empty($x['min'])) echo '<span class="chip cd" data-fin="' . ((int)$x['ini'] + (int)round((float)$x['min'] * 60000)) . '" data-tot="' . (int)round((float)$x['min'] * 60000) . '">' . $h($x['n'] ?? '') . ' <b>…</b></span>'; else echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; }
      if (!$hay) echo '<span class="mut">' . $IC('espera') . ' esperando</span>'; ?></div><?php endforeach; ?>
   <?php elseif ($cn): ?><div class="mut">Sin pacientes en sesión</div><?php endif; ?>
-  <?php if (!empty($a['pend'])): ?><div class="mut" style="margin-top:4px">📝 <?= (int)$a['pend'] ?> sin evolucionar</div><?php endif; ?>
+  <?php if (!empty($a['pend'])): ?><div class="mut" style="margin-top:4px"><?= $IC('pendiente') ?> <?= (int)$a['pend'] ?> sin evolucionar</div><?php endif; ?>
  </div>
 <?php endforeach; if (!$fis): ?><div class="mut">Nadie abrió Kinesa en las últimas 12 horas.</div><?php endif; ?>
 </div></section>
@@ -357,14 +359,14 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 <tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= !empty($p['lug']) ? $h($nomL($p['lug'])) : '<span class="mut">—</span>' ?></td>
 <td><?php $hay = 0; foreach ($p['ter'] ?? [] as $x): if (!empty($x['saq'])) { echo '<span class="chip" style="opacity:.5;text-decoration:line-through">' . $h($x['n'] ?? '') . '</span>'; continue; } $hay = 1;
  if (!empty($x['min'])): ?><span class="chip cd" data-fin="<?= (int)$x['ini'] + (int)round((float)$x['min'] * 60000) ?>" data-tot="<?= (int)round((float)$x['min'] * 60000) ?>"><?= $h($x['n'] ?? '') ?> <b>…</b></span><?php else: ?><span class="chip"><?= $h($x['n'] ?? '') ?></span><?php endif; endforeach;
- if (!$hay) echo '<span class="mut">Esperando… 💤</span>'; ?></td>
+ if (!$hay) echo '<span class="mut">' . $IC('espera') . ' Esperando…</span>'; ?></td>
 <td><?= $h(gmdate('H:i', (int)((int)($p['lleg'] ?? 0) / 1000) - 3 * 3600)) ?></td><td><b class="ses" data-t="<?= (int)($p['lleg'] ?? 0) ?>">…</b></td>
 <td><?php $otros = array_filter($usuarios, fn($u) => $u['grupo'] === ($p['_g'] ?? '') && $u['activo'] && $u['nombre'] !== ($p['k'] ?? '')); if ($otros): ?><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="pasar"><input type="hidden" name="code" value="<?= $h($p['_g']) ?>"><input type="hidden" name="pid" value="<?= $h((string)$p['id']) ?>"><select name="k" onchange="if(this.value&&confirm('¿Pasar a <?= $h($p['ap'] ?? '') ?> a '+this.value+'?'))this.form.submit();else this.value=''"><option value="">→</option><?php foreach ($otros as $u): ?><option><?= $h($u['nombre']) ?></option><?php endforeach; ?></select></form><?php endif; ?></td></tr>
 <?php endforeach; if (!$sala): ?><tr><td colspan="7" class="mut">No hay pacientes en sesión ahora.</td></tr><?php endif; ?></table></section>
 <section><h2><span class="kb"><?= $IC('pendiente') ?></span> SIN EVOLUCIONAR <span class="mut" style="font-weight:600">· <?= count($pend) ?></span></h2>
 <table><tr><th>Paciente</th><th>Fisio</th><th>Horario</th><th>Terapias</th></tr>
 <?php foreach ($pend as $p): ?><tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= $h($fecha((int)$p['lleg'])) ?>–<?= $h(gmdate('H:i', (int)((int)$p['sal'] / 1000) - 3 * 3600)) ?></td>
-<td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; ?></td></tr><?php endforeach; if (!$pend): ?><tr><td colspan="4" class="mut">Todo evolucionado 👌</td></tr><?php endif; ?></table></section>
+<td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; ?></td></tr><?php endforeach; if (!$pend): ?><tr><td colspan="4" class="mut">Todo evolucionado.</td></tr><?php endif; ?></table></section>
 <section><h2><span class="kb"><?= $IC('evolucionado') ?></span> EVOLUCIONADOS hoy <span class="mut" style="font-weight:600">· <?= count($evos) ?></span></h2>
 <table><tr><th>Paciente</th><th>Fisio</th><th>Horario</th><th>Terapias</th><th>Evolucionado</th></tr>
 <?php foreach ($evos as $p): ?><tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= $h(gmdate('H:i', (int)((int)$p['lleg'] / 1000) - 3 * 3600)) ?>–<?= !empty($p['sal']) ? $h(gmdate('H:i', (int)((int)$p['sal'] / 1000) - 3 * 3600)) : '' ?></td>
@@ -373,15 +375,15 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 </div>
 <div class="tab" id="resumen">
 <div class="kp">
- <div><b><?= $on ?></b><span>🟢 usando la app ahora</span></div>
- <div><b><?= $aus ?></b><span>🟠 ausentes (≤10 min)</span></div>
+ <div><b><?= $on ?></b><span><span class="d on"></span>usando la app ahora</span></div>
+ <div><b><?= $aus ?></b><span><span class="d aus"></span>ausentes (≤10 min)</span></div>
  <div><b><?= count($dev) ?></b><span>dispositivos (7 días)</span></div>
  <div><b><?= count($grupos) ?></b><span>grupos sincronizados</span></div>
  <div><b><?= $tot['hoy'] ?></b><span>pacientes hoy (en grupos)</span></div>
  <div><b><?= $tot['sala'] ?></b><span>en sesión ahora</span></div>
  <div><b><?= $tot['sinevo'] ?></b><span>sin evolucionar</span></div>
  <div><b><?= $prom ?></b><span>min promedio por sesión</span></div>
- <div><b><?= (int)$av['n'] ?></b><span>avisos ⏰ programados<?= $av['prox'] ? ' · próximo ' . $h(gmdate('H:i', (int)($av['prox'] / 1000) - 3 * 3600)) : '' ?></span></div>
+ <div><b><?= (int)$av['n'] ?></b><span>avisos programados<?= $av['prox'] ? ' · próximo ' . $h(gmdate('H:i', (int)($av['prox'] / 1000) - 3 * 3600)) : '' ?></span></div>
 </div>
 <div class="two">
 <section><h2><span class="kb"><?= $IC('grupo') ?></span> Fisios por pacientes hoy</h2>
@@ -416,7 +418,7 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 <section class="gcard"><h2><span class="kb"><?= $IC('grupo') ?></span> <?= $h($gm['n'] ?? 'Grupo sin nombre') ?><?php if ($SUPER && !$CL && $gm && isset($clinicas[$gm['cl']])): ?> <span class="mut">· <?= $h($clinicas[$gm['cl']]['nombre']) ?></span><?php endif; ?></h2>
  <div class="invs">
  <?php foreach ($ks as $u): $eg = $enG[$u['nombre']] ?? null; $np = $d['kines'][$u['nombre']] ?? 0; ?>
-  <div class="inv"><b><?= $u['rol'] === 'admin' ? '🛡' : '👤' ?> <?= $h($u['nombre']) ?></b><small class="mut"><?php if (!$u['activo']): ?>⛔ desactivado<?php elseif (!$u['pass_hash']): ?>✉️ todavía no creó su contraseña<?php elseif ($eg): ?><span class="d <?= $eg['e'] ?>"></span><?= ['on' => 'usando la app', 'aus' => 'ausente', 'off' => 'desconectado'][$eg['e']] ?><?= $eg['e'] !== 'on' ? ' · ' . $h($hace($eg['t'])) : '' ?><?php else: ?>no abrió la app todavía<?php endif; ?> · <?= $np ?> paciente<?= $np === 1 ? '' : 's' ?></small></div>
+  <div class="inv"><b><?= $IC($u['rol'] === 'admin' ? 'escudo' : 'kine') ?> <?= $h($u['nombre']) ?></b><small class="mut"><?php if (!$u['activo']): ?><span class="tg r">desactivado</span><?php elseif (!$u['pass_hash']): ?><span class="tg a">todavía no creó su contraseña</span><?php elseif ($eg): ?><span class="d <?= $eg['e'] ?>"></span><?= ['on' => 'usando la app', 'aus' => 'ausente', 'off' => 'desconectado'][$eg['e']] ?><?= $eg['e'] !== 'on' ? ' · ' . $h($hace($eg['t'])) : '' ?><?php else: ?>no abrió la app todavía<?php endif; ?> · <?= $np ?> paciente<?= $np === 1 ? '' : 's' ?></small></div>
  <?php endforeach; if (!$ks): ?><div class="mut">Sin kines todavía. Sumalos desde la solapa Kines.</div><?php endif; ?>
  </div>
  <details style="margin-top:8px"><summary>Ver pacientes (<?= count($d['ps']) ?>)</summary>
@@ -424,13 +426,13 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
  <?php foreach (array_slice($d['ps'], 0, 150) as $p): ?>
  <tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><?= $h($p['k'] ?? '—') ?></td><td><?= $h($fecha((int)($p['lleg'] ?? 0))) ?></td><td><?= !empty($p['sal']) ? $h($fecha((int)$p['sal'])) : '…' ?></td><td><?= $h($p['lug'] ?? '') ?></td>
  <td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip"' . (!empty($x['saq']) ? ' style="opacity:.55;text-decoration:line-through"' : '') . '>' . $h($x['n'] ?? '') . '</span>'; ?></td>
- <td><?= !empty($p['evo']) ? '✅ evolucionado' : (!empty($p['sal']) ? '📝 sin evolucionar' : '🟢 en sesión') ?></td></tr>
+ <td><?= !empty($p['evo']) ? '<span class="tg v">evolucionado</span>' : (!empty($p['sal']) ? '<span class="tg a">sin evolucionar</span>' : '<span class="tg b">en sesión</span>') ?></td></tr>
  <?php endforeach; ?></table></details>
- <details style="margin-top:8px"><summary>✏️ Cambiar nombre</summary>
+ <details style="margin-top:8px"><summary><?= $IC('lapiz') ?> Cambiar nombre</summary>
  <form method="post" class="fg fila3" style="margin-top:6px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="renombrar_grupo"><input type="hidden" name="code" value="<?= $h($d['code']) ?>">
   <input name="nombre" value="<?= $h($gm['n'] ?? '') ?>" maxlength="60"><button class="prim">Guardar</button></form></details>
  <div class="gpie"><span class="mut"><?= $d['n'] ?> pacientes · <?= $d['hoy'] ?> hoy · <?= $d['sala'] ?> en sesión · <?= $d['sinevo'] ?> sin evolucionar · último cambio <?= $h($hace($d['t'])) ?></span>
- <form method="post" onsubmit="return confirm('¿Borrar el grupo «<?= $h($gm['n'] ?? 'sin nombre') ?>»? Sus kines quedan sin grupo.')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_grupo"><input type="hidden" name="code" value="<?= $h($d['code']) ?>"><button>🗑 Borrar grupo</button></form></div>
+ <form method="post" onsubmit="return confirm('¿Borrar el grupo «<?= $h($gm['n'] ?? 'sin nombre') ?>»? Sus kines quedan sin grupo.')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_grupo"><input type="hidden" name="code" value="<?= $h($d['code']) ?>"><button><?= $IC('borrar') ?> Borrar grupo</button></form></div>
 </section>
 <?php endforeach; if (!$gdet): ?><section class="mut">Todavía no hay grupos.</section><?php endif; ?>
 </div>
@@ -447,14 +449,14 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 <section><h2><span class="kb"><?= $IC('kine') ?></span> Cuentas <span class="mut" style="font-weight:600">· <?= count($usuarios) ?></span></h2>
 <table><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Grupo</th><th>Estado</th><th></th></tr>
 <?php foreach ($usuarios as $u): $esYo = $ADM && (int)$u['id'] === (int)$ADM['id']; ?>
-<tr><td><b><?= $h($u['nombre']) ?></b><?= $SUPER && !$CL && isset($clinicas[(int)$u['clinica_id']]) ? '<div class="mut">' . $h($clinicas[(int)$u['clinica_id']]['nombre']) . '</div>' : '' ?></td><td class="mono"><?= $h($u['usuario']) ?></td><td><?= $u['rol'] === 'admin' ? '🛡 Admin' : 'Kine' ?></td>
+<tr><td><b><?= $h($u['nombre']) ?></b><?= $SUPER && !$CL && isset($clinicas[(int)$u['clinica_id']]) ? '<div class="mut">' . $h($clinicas[(int)$u['clinica_id']]['nombre']) . '</div>' : '' ?></td><td class="mono"><?= $h($u['usuario']) ?></td><td><?= $u['rol'] === 'admin' ? $IC('escudo') . ' Admin' : $IC('kine') . ' Kine' ?></td>
 <td><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="grupo_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
  <select name="grupo" onchange="this.form.submit()"><option value="">Sin grupo</option><?php foreach ($gmeta as $c => $gm) if (!$SUPER || $CL || $gm['cl'] === (int)$u['clinica_id']): ?><option value="<?= $h($c) ?>"<?= $u['grupo'] === $c ? ' selected' : '' ?>><?= $h($gm['n']) ?></option><?php endif; ?></select></form></td>
-<td class="mut"><?= !$u['activo'] ? '⛔ desactivado' : (!$u['pass_hash'] ? '✉️ falta crear contraseña' : ($u['ultimo'] ? 'entró ' . $h($hace((int)$u['ultimo'])) : 'nunca entró')) ?></td>
+<td class="mut"><?= !$u['activo'] ? '<span class="tg r">desactivado</span>' : (!$u['pass_hash'] ? '<span class="tg a">falta crear contraseña</span>' : ($u['ultimo'] ? 'entró ' . $h($hace((int)$u['ultimo'])) : 'nunca entró')) ?></td>
 <td class="acc2">
- <form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="link_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="sec"><?= $u['pass_hash'] ? '🔑 Nueva contraseña' : '🔗 Link de activación' ?></button></form>
- <?php if (!$esYo): ?><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="activo_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="on" value="<?= $u['activo'] ? 0 : 1 ?>"><button class="sec"><?= $u['activo'] ? '⛔ Desactivar' : '✅ Activar' ?></button></form>
- <form method="post" class="inl" onsubmit="return confirm('¿Borrar la cuenta de <?= $h($u['nombre']) ?>?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button>🗑</button></form><?php endif; ?>
+ <form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="link_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="sec"><?= $u['pass_hash'] ? $IC('llave') . ' Nueva contraseña' : $IC('link') . ' Link de activación' ?></button></form>
+ <?php if (!$esYo): ?><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="activo_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="on" value="<?= $u['activo'] ? 0 : 1 ?>"><button class="sec"><?= $u['activo'] ? 'Desactivar' : 'Activar' ?></button></form>
+ <form method="post" class="inl" onsubmit="return confirm('¿Borrar la cuenta de <?= $h($u['nombre']) ?>?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="ib" title="Borrar"><?= $IC('borrar') ?></button></form><?php endif; ?>
 </td></tr>
 <?php endforeach; if (!$usuarios): ?><tr><td colspan="6" class="mut">Todavía no hay cuentas.</td></tr><?php endif; ?></table></section>
 </div>
@@ -471,7 +473,7 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 <tr><td><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="renombrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><input name="nombre" value="<?= $h($c['nombre']) ?>" maxlength="80" style="font-weight:700"> <button class="sec">Guardar</button></form></td>
 <td><?= $ng ?></td><td><?= $nu ?></td>
 <td class="acc2"><a class="sec" href="/admin?cl=<?= $cid ?>#consultorio">Ver</a>
- <form method="post" class="inl" onsubmit="return confirm('¿Borrar «<?= $h($c['nombre']) ?>» con TODOS sus grupos y cuentas?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><button>🗑</button></form></td></tr>
+ <form method="post" class="inl" onsubmit="return confirm('¿Borrar «<?= $h($c['nombre']) ?>» con TODOS sus grupos y cuentas?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><button class="ib" title="Borrar"><?= $IC('borrar') ?></button></form></td></tr>
 <?php endforeach; if (!$clinicas): ?><tr><td colspan="4" class="mut">Creá la primera clínica.</td></tr><?php endif; ?></table></section>
 </div>
 <?php endif; ?>
@@ -482,10 +484,10 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 const off=<?= $t ?>-Date.now();const now=()=>Date.now()+off;
 function tab(){const id=(location.hash||'#consultorio').slice(1);document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===id));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id))}
 addEventListener('hashchange',tab);tab();
-function tic(){document.querySelectorAll('.ses').forEach(e=>{const s=Math.max(0,Math.floor((now()-(+e.dataset.t))/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;e.textContent='⏱ '+(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')});document.querySelectorAll('.cd').forEach(e=>{const r=+e.dataset.fin-now(),tot=+e.dataset.tot,fr=Math.max(0,Math.min(1,r/tot));const b=e.querySelector('b');
+function tic(){document.querySelectorAll('.ses').forEach(e=>{const s=Math.max(0,Math.floor((now()-(+e.dataset.t))/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;e.textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')});document.querySelectorAll('.cd').forEach(e=>{const r=+e.dataset.fin-now(),tot=+e.dataset.tot,fr=Math.max(0,Math.min(1,r/tot));const b=e.querySelector('b');
  if(r<=0){const o=Math.floor(-r/1000);b.textContent='¡TIEMPO! +'+Math.floor(o/60)+':'+String(o%60).padStart(2,'0');e.style.background='#fff1ec';e.style.color='#c2604c'}else{const s=Math.ceil(r/1000);b.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');e.style.background='hsl('+Math.round(120*fr)+',60%,92%)';e.style.color='hsl('+Math.round(120*fr)+',70%,25%)'}})}
 setInterval(tic,1000);tic();
-document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(c.dataset.copy).then(()=>{c.textContent='✓ Copiado';setTimeout(()=>c.textContent='📋 Copiar link',1500)});}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(c.dataset.copy).then(()=>{const sp=c.querySelector('span')||c;sp.textContent='¡Copiado!';setTimeout(()=>sp.textContent='Copiar link',1500)});}
  const q=e.target.closest('[data-qr]');if(q){const o=document.getElementById('qrO'),b=document.getElementById('qrC');b.innerHTML='';document.getElementById('qrT').textContent=q.dataset.qr;o.style.display='flex';
   if(window.qrcode){const qr=qrcode(0,'M');qr.addData(q.dataset.qr);qr.make();b.innerHTML=qr.createSvgTag({cellSize:6,margin:2})}else b.textContent='No se pudo cargar el QR'}});
 let vivoBusy=0;async function vivo(){if(document.hidden||vivoBusy||document.getElementById('qrO').style.display==='flex')return;vivoBusy=1;try{const r=await fetch('/admin',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');
