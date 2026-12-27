@@ -5,7 +5,8 @@
 // ============================================================
 declare(strict_types=1);
 if (!is_file(__DIR__ . '/config.php')) { http_response_code(500); header('Content-Type: text/plain; charset=utf-8'); exit("Falta config.php: copiá config.ejemplo.php como config.php y poné los datos de tu base MySQL.\n"); }
-require_once __DIR__ . '/config.php';
+ob_start(); require_once __DIR__ . '/config.php'; ob_end_clean();   // si config.php tuviera texto suelto (por ejemplo sin «<?php»), nunca se muestra en la página
+if (!defined('DB_NAME')) { http_response_code(500); header('Content-Type: text/plain; charset=utf-8'); exit("config.php está mal: la primera línea tiene que ser <?php\n"); }
 date_default_timezone_set('America/Argentina/Buenos_Aires');
 
 function n7db(): PDO {
