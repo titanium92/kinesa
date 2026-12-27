@@ -5,6 +5,8 @@ RewriteEngine On
 RewriteCond %{HTTPS} off [OR]
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://kinesa.online%{REQUEST_URI} [R=301,L,NE]
+# panel: kinesa.online/admin
+RewriteRule ^admin/?$ admin.php [L,QSA]
 # archivos internos: no se abren desde la web
 <FilesMatch "^(config\.php|config\.ejemplo\.php|lib\.php|enviar\.php|cron\.php|LEEME\.md)$">
   Require all denied

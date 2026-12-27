@@ -9,7 +9,7 @@ App web (PWA) para la jornada del consultorio: pacientes, terapias con tiempo, b
 4. **Administrador de archivos** → public_html → copiá `config.ejemplo.php` como `config.php` y poné los datos de la base.
 5. hPanel → **Avanzado → Cron jobs** → cada minuto: `php /home/USUARIO/domains/kinesa.online/public_html/cron.php`
 6. hPanel → **Seguridad → SSL** → activar para kinesa.online.
-7. Entrá a `https://kinesa.online/admin.php`, creá tu contraseña de superadmin con el código de instalación y armá los grupos.
+7. Entrá a `https://kinesa.online/admin`, creá tu contraseña de superadmin con el código de instalación y armá los grupos.
 
 ## Archivos
 - `index.html` app · `sw.js` / `manifest.json` PWA · `sync.php` grupos y conectados · `push.php` avisos web

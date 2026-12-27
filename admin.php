@@ -1,5 +1,5 @@
 <?php
-// Kinesa · SUPERADMIN (con contraseña propia, sin Steam). Se abre en https://kinesa.online/admin.php
+// Kinesa · SUPERADMIN (con contraseña propia, sin Steam). Se abre en https://kinesa.online/admin
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
 // ---- acceso propio (sin Steam): contraseña de superadmin, creada la primera vez con el código de instalación
@@ -18,7 +18,7 @@ $ck = (string)($_COOKIE['nk_rem'] ?? '');
 if (isset($_GET['salir'])) {
     unset($_SESSION['nk_admin'], $_SESSION['nk_uid']);
     if ($ck !== '') { $guardarRems(array_values(array_filter($rems, fn($r) => $r['h'] !== hash('sha256', $ck)))); setcookie('nk_rem', '', ['expires' => time() - 3600, 'path' => '/', 'secure' => n7https(), 'httponly' => true, 'samesite' => 'Lax']); }
-    header('Location: admin.php'); exit;
+    header('Location: /admin'); exit;
 }
 if (empty($_SESSION['nk_admin']) && empty($_SESSION['nk_uid']) && $ck !== '') { foreach ($rems as $r) if (hash_equals($r['h'], hash('sha256', $ck))) { session_regenerate_id(true); if (!empty($r['u'])) $_SESSION['nk_uid'] = (int)$r['u']; elseif ($guardada) $_SESSION['nk_admin'] = 1; break; } }
 $recordar = function (int $uid = 0) use ($rems, $guardarRems) {
@@ -36,13 +36,13 @@ if (empty($_SESSION['nk_admin']) && empty($_SESSION['nk_uid']) && $_SERVER['REQU
         if (!hash_equals(NK_SETUP_SHA, hash('sha256', $cod))) { $msg = 'El código de instalación no es correcto.'; $fallos[] = time(); }
         elseif (mb_strlen($c1) < 8) $msg = 'La contraseña tiene que tener al menos 8 caracteres.';
         elseif ($c1 !== $c2) $msg = 'Las dos contraseñas no coinciden.';
-        else { n7q("INSERT IGNORE INTO n7_clave (k, v) VALUES ('kinesa_admin', ?)", [password_hash($c1, PASSWORD_DEFAULT)]); session_regenerate_id(true); $_SESSION['nk_admin'] = 1; $recordar(); header('Location: admin.php'); exit; }
+        else { n7q("INSERT IGNORE INTO n7_clave (k, v) VALUES ('kinesa_admin', ?)", [password_hash($c1, PASSWORD_DEFAULT)]); session_regenerate_id(true); $_SESSION['nk_admin'] = 1; $recordar(); header('Location: /admin'); exit; }
     } elseif ($usrIn !== '' && $usrIn !== 'superadmin') {   // admin de una clínica
         $ua = n7q("SELECT * FROM nk_usuarios WHERE usuario = ? AND rol = 'admin'", [$usrIn])->fetch() ?: null;
-        if ($ua && $ua['activo'] && $ua['pass_hash'] && password_verify((string)$_POST['clave'], $ua['pass_hash'])) { session_regenerate_id(true); $_SESSION['nk_uid'] = (int)$ua['id']; n7q('UPDATE nk_usuarios SET ultimo = ? WHERE id = ?', [nkAhora(), $ua['id']]); @unlink($ipk); $recordar((int)$ua['id']); header('Location: admin.php'); exit; }
+        if ($ua && $ua['activo'] && $ua['pass_hash'] && password_verify((string)$_POST['clave'], $ua['pass_hash'])) { session_regenerate_id(true); $_SESSION['nk_uid'] = (int)$ua['id']; n7q('UPDATE nk_usuarios SET ultimo = ? WHERE id = ?', [nkAhora(), $ua['id']]); @unlink($ipk); $recordar((int)$ua['id']); header('Location: /admin'); exit; }
         $msg = $ua && !$ua['activo'] ? 'Tu cuenta está desactivada.' : 'Usuario o contraseña incorrectos.'; $fallos[] = time(); sleep(1);
     } else {
-        if (password_verify((string)$_POST['clave'], $guardada)) { session_regenerate_id(true); $_SESSION['nk_admin'] = 1; @unlink($ipk); $recordar(); header('Location: admin.php'); exit; }
+        if (password_verify((string)$_POST['clave'], $guardada)) { session_regenerate_id(true); $_SESSION['nk_admin'] = 1; @unlink($ipk); $recordar(); header('Location: /admin'); exit; }
         $msg = 'Usuario o contraseña incorrectos.'; $fallos[] = time(); sleep(1);
     }
     @file_put_contents($ipk, json_encode($fallos));
@@ -147,7 +147,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && n7csrfOk($_POST['csrf'] ?? null)) {
     }
     if ($a === 'olvidar' && preg_match('/^[a-f0-9]{16}$/', (string)($_POST['dev'] ?? ''))) { n7q('DELETE FROM n7k_online2 WHERE dev = ?', [$_POST['dev']]); $ok = 'Dispositivo quitado de la lista.'; }
 }
-if ($_SERVER['REQUEST_METHOD'] === 'POST') { $_SESSION['nk_ok'] = $ok; $_SESSION['nk_link'] = $link; header('Location: admin.php', true, 303); exit; }
+if ($_SERVER['REQUEST_METHOD'] === 'POST') { $_SESSION['nk_ok'] = $ok; $_SESSION['nk_link'] = $link; header('Location: /admin', true, 303); exit; }
 if (!empty($_SESSION['nk_ok'])) { $ok = $_SESSION['nk_ok']; unset($_SESSION['nk_ok']); }
 if (!empty($_SESSION['nk_link'])) { $link = $_SESSION['nk_link']; unset($_SESSION['nk_link']); }
 // --- datos (solo lo de tu clínica; el superadmin elige clínica arriba)
@@ -236,7 +236,7 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
 </style></head><body>
 <header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
 <?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700">🏢 <?= $h($clNom) ?></span><?php endif; ?>
-<div class="s"><?= $h($yo['nombre']) ?> · <a href="admin.php?salir=1" style="color:#fff">salir</a><br><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
+<div class="s"><?= $h($yo['nombre']) ?> · <a href="/admin?salir=1" style="color:#fff">salir</a><br><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
 <nav class="tabs"><a href="#consultorio">🏥 Consultorio</a><a href="#resumen">📊 Resumen</a><a href="#kines">👩‍⚕️ Kines</a><a href="#grupos">🔗 Grupos</a><a href="#fisios">📱 Dispositivos</a><?php if ($SUPER): ?><a href="#clinicas">🏢 Clínicas</a><?php endif; ?></nav>
 <main>
 <?php if ($ok): ?><div class="ok"><?= $h($ok) ?></div><?php endif; ?>
@@ -245,7 +245,7 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
  <div class="fila" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="sec" data-copy="<?= $h($link['url']) ?>">📋 Copiar link</button>
  <a class="sec" target="_blank" rel="noopener" href="https://wa.me/?text=<?= rawurlencode('Hola ' . $link['n'] . '! Tu cuenta de Kinesa: abrí este link en el celu y creá tu contraseña (usuario: ' . $link['u'] . '). ' . $link['url']) ?>">WhatsApp</a>
  <button type="button" class="sec" data-qr="<?= $h($link['url']) ?>">QR</button></div>
- <p class="mut" style="margin-top:6px"><?= !empty($link['reset']) ? 'Con este link elige una contraseña nueva (la anterior deja de andar). ' : '' ?>Vale 7 días y sirve una sola vez. Guardalo ahora: no se vuelve a mostrar (si se pierde, generás otro).<?= !empty($link['adm']) ? ' Como es admin, después entra a ' . $h(preg_replace('#/index\.html$#', '/admin.php', $base)) . ' con su usuario.' : '' ?></p></section><?php endif; ?>
+ <p class="mut" style="margin-top:6px"><?= !empty($link['reset']) ? 'Con este link elige una contraseña nueva (la anterior deja de andar). ' : '' ?>Vale 7 días y sirve una sola vez. Guardalo ahora: no se vuelve a mostrar (si se pierde, generás otro).<?= !empty($link['adm']) ? ' Como es admin, después entra a ' . $h(preg_replace('#/index\.html$#', '/admin', $base)) . ' con su usuario.' : '' ?></p></section><?php endif; ?>
 <div class="tab" id="consultorio">
 <section><h2>👥 Fisios ahora <span class="mut" style="font-weight:600">· <?= count(array_filter($fis, fn($f) => $f['e'] === 'on')) ?> usando la app</span></h2>
 <div class="fis">
@@ -387,7 +387,7 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
 <?php foreach ($clinicas as $c): $cid = (int)$c['id']; $ng = (int)($q('SELECT COUNT(*) n FROM n7k_grupos WHERE clinica_id = ' . $cid)[0]['n'] ?? 0); $nu = (int)($q('SELECT COUNT(*) n FROM nk_usuarios WHERE clinica_id = ' . $cid)[0]['n'] ?? 0); ?>
 <tr><td><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="renombrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><input name="nombre" value="<?= $h($c['nombre']) ?>" maxlength="80" style="font-weight:700"> <button class="sec">Guardar</button></form></td>
 <td><?= $ng ?></td><td><?= $nu ?></td>
-<td class="acc2"><a class="sec" href="admin.php?cl=<?= $cid ?>#consultorio">Ver</a>
+<td class="acc2"><a class="sec" href="/admin?cl=<?= $cid ?>#consultorio">Ver</a>
  <form method="post" class="inl" onsubmit="return confirm('¿Borrar «<?= $h($c['nombre']) ?>» con TODOS sus grupos y cuentas?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><button>🗑</button></form></td></tr>
 <?php endforeach; if (!$clinicas): ?><tr><td colspan="4" class="mut">Creá la primera clínica.</td></tr><?php endif; ?></table></section>
 </div>
@@ -405,7 +405,7 @@ setInterval(tic,1000);tic();
 document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(c.dataset.copy).then(()=>{c.textContent='✓ Copiado';setTimeout(()=>c.textContent='📋 Copiar link',1500)});}
  const q=e.target.closest('[data-qr]');if(q){const o=document.getElementById('qrO'),b=document.getElementById('qrC');b.innerHTML='';document.getElementById('qrT').textContent=q.dataset.qr;o.style.display='flex';
   if(window.qrcode){const qr=qrcode(0,'M');qr.addData(q.dataset.qr);qr.make();b.innerHTML=qr.createSvgTag({cellSize:6,margin:2})}else b.textContent='No se pudo cargar el QR'}});
-let vivoBusy=0;async function vivo(){if(document.hidden||vivoBusy||document.getElementById('qrO').style.display==='flex')return;vivoBusy=1;try{const r=await fetch('admin.php',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');
+let vivoBusy=0;async function vivo(){if(document.hidden||vivoBusy||document.getElementById('qrO').style.display==='flex')return;vivoBusy=1;try{const r=await fetch('/admin',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');
  if(!d.querySelector('.tabs')){location.reload();return}
  document.querySelectorAll('.tab').forEach(t=>{const n=d.getElementById(t.id);if(!n)return;if(t.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
   const abiertos=[...t.querySelectorAll('details')].map(x=>x.open);if(t.innerHTML!==n.innerHTML){t.innerHTML=n.innerHTML;t.querySelectorAll('details').forEach((x,i)=>{if(abiertos[i])x.open=true})}});
