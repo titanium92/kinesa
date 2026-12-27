@@ -101,6 +101,10 @@ input.in:focus{border-color:var(--v2)}input[type=time].in{width:136px;text-trans
 .maq{display:flex;flex-wrap:wrap;gap:6px;flex:none}.mq{background:#fff;border:1.5px solid #cfe3e1;border-radius:9px;padding:5px 10px;font-weight:700;font-size:13px}.mq b{color:var(--v);margin-left:3px}.mq.g{background:#f1f4ff;border-color:#d6defa}
 .lq{display:block;font-size:9.5px;font-weight:800;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}#lugO .lug{min-height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .extra{font-size:12px;font-weight:800;color:#c2604c;margin-left:2px;font-variant-numeric:tabular-nums}
+.cg{display:grid;gap:5px;flex:none}.c5{grid-template-columns:repeat(5,1fr)}.c6{grid-template-columns:repeat(6,1fr)}.c2{grid-template-columns:1fr 1fr}
+.cc{background:#fff;border:2px solid #d4dfdf;border-radius:9px;padding:5px 3px;min-height:44px;text-align:center;overflow:hidden}.cc b{display:block;font-size:13px}
+.cc small{display:block;font-size:10px;font-weight:800;color:#8a4b12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc i{display:block;font-style:normal;font-size:9.5px;font-weight:800;color:var(--v);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cc i.cp{color:#d07800}.cc i.cf{color:#c2604c}.cc.oc{background:#fde9d6;border-color:#f3c79b}.cc.ajeno{background:#eee6ff;border-color:#d5c5f5}
 .pills{grid-column:1/-1;font-size:12px;color:var(--g)}
 .acc .fin{background:#fde4e4;color:var(--r)}.acc .ev{margin-left:auto;background:#f0a020;color:#fff}.acc .ter2{background:#e3f3f2;color:var(--v)}
 .frec{display:flex;flex-wrap:wrap;gap:6px;max-height:84px;overflow:hidden}
@@ -114,6 +118,9 @@ nav .mas b{background:var(--v);color:#fff;border-radius:50%;width:34px;height:34
 .lu.btnl{border:0;font:inherit;font-weight:700;font-size:13px;cursor:pointer}.lu.vacio2{background:#eef1f1;color:var(--g)}
 .lu.mag,.fl.mag{background:#efe6ff!important;color:#6b3fc4!important;font-variant-numeric:tabular-nums}
 .fc .fl{font-size:11px;font-weight:800;color:var(--v);background:#e3f3f2;border-radius:6px;padding:2px 6px;flex:none}
+#logO{position:fixed;inset:0;z-index:60;background:#125b50;display:none;align-items:center;justify-content:center;padding:18px}#logO.on{display:flex}
+#logO .lg{width:min(380px,100%);display:flex;flex-direction:column;gap:10px}#logO .lgc{background:var(--f);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 60px #0004}
+#logO input{-webkit-user-select:text;user-select:text}.lgerr{background:#fde4e4;color:var(--r);border-radius:9px;padding:9px;font-size:13.5px;font-weight:700;text-align:center}
 #hoja{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:20}#hoja.on{display:flex}
 #hoja .h{background:var(--f);width:100%;border-radius:18px 18px 0 0;padding:14px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;max-height:96dvh}
 #hoja h2{font-size:17px}#hoja h2 span{color:var(--v)}
@@ -145,6 +152,7 @@ nav .mas b{background:var(--v);color:#fff;border-radius:50%;width:34px;height:34
   <div class="grupo">Boxes</div><div class="grid g5" id="mBox"></div>
   <div class="grupo">Camillas gym</div><div class="grid g6" id="mCam"></div>
   <div class="fila" style="flex:1;min-height:0" id="mCom"></div></div></section>
+ <section class="tab" id="t-cons"><div class="lista" id="lCons"></div></section>
  <section class="tab" id="t-jor">
   <div class="sec" style="margin:0">⚡ Máquinas en uso ahora</div>
   <div id="maq" class="maq"></div>
@@ -161,6 +169,7 @@ nav .mas b{background:var(--v);color:#fff;border-radius:50%;width:34px;height:34
  <button data-t="ahora" class="on"><b>👥</b>Ingresados<span class="n" id="nAct" hidden></span></button>
  <button data-t="ing" class="mas"><b>＋</b>Ingresar</button>
  <button data-t="lug"><b>▦</b>Lugares</button>
+ <button data-t="cons"><b>🏥</b>Consultorio</button>
  <button data-t="jor"><b>⚙️</b>Config</button>
 </nav>
 <div id="ingO"><div class="h" id="t-ing">
@@ -194,6 +203,20 @@ nav .mas b{background:var(--v);color:#fff;border-radius:50%;width:34px;height:34
  <div style="font-size:12px;color:var(--g)">🔗 = está en tu grupo. 🟢 usando la app · 🟠 ausente (la minimizó) · 🔴 desconectado.</div>
  <button class="btn" style="padding:12px" id="onCerrar">Cerrar</button>
 </div></div>
+<div id="logO"><div class="lg">
+ <img src="logo.png" alt="" style="width:76px;height:70px;align-self:center">
+ <h2 style="text-align:center;color:#fff;font-size:24px">Kinesa</h2>
+ <div class="lgc">
+  <div id="lgTit" style="font-weight:800;font-size:17px;text-align:center">Entrá con tu cuenta</div>
+  <div id="lgSub" style="font-size:13px;color:var(--g);text-align:center;margin-top:-4px"></div>
+  <div id="lgErr" class="lgerr" hidden></div>
+  <div id="lgUsrW"><label class="l">Usuario</label><input class="in" id="lgUsr" autocomplete="username" autocapitalize="none" style="text-transform:none" enterkeyhint="next"></div>
+  <label class="l" id="lgP1L">Contraseña</label><input class="in" id="lgP1" type="password" autocomplete="current-password" style="text-transform:none" enterkeyhint="done">
+  <div id="lgP2W" hidden><label class="l">Repetir contraseña</label><input class="in" id="lgP2" type="password" autocomplete="new-password" style="text-transform:none" enterkeyhint="done"></div>
+  <button class="grande" style="margin-top:4px" id="lgOk">Entrar</button>
+  <div style="font-size:12px;color:var(--g);text-align:center">¿No tenés cuenta o te olvidaste la contraseña? Pedile un link al admin de tu clínica.</div>
+ </div>
+</div></div>
 <div id="undo"><span id="undoT"></span><button id="undoB">↶ Deshacer</button><button id="undoX" aria-label="Cerrar">✕</button></div>
 <div class="ov" id="edO"><div class="h">
  <h2>Editar paciente</h2>
@@ -205,19 +228,15 @@ nav .mas b{background:var(--v);color:#fff;border-radius:50%;width:34px;height:34
  <h2>🔗 Mi grupo</h2>
  <div id="syGrupo" style="font-size:16px;font-weight:800;color:var(--v)"></div>
  <div id="syEstado" style="font-size:13.5px;color:var(--g)"></div>
- <div class="fila" style="align-items:center"><span style="font-weight:800;font-size:13px;color:var(--g);white-space:nowrap">Tu nombre</span><input class="in" id="syNom" placeholder="Ej: JOAQUÍN" autocomplete="off" maxlength="20" style="font-size:16px;padding:8px 10px"></div>
- <div style="font-size:12px;color:var(--g);margin-top:-4px">Cada kine ve su propia lista. Si usás celu y tablet, poné el mismo nombre en los dos.</div>
+ <input id="syNom" hidden>
  <div id="syCon">
   <div class="grupo" style="margin:0 0 4px">Sincronizado con</div><div id="syCon2" style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px"></div>
-  <div style="font-size:12.5px;color:var(--g);margin:2px 0 8px">Para sumar compañeros, el superadmin les manda su link de invitación.</div>
-  <div class="code" id="syCode" hidden></div><button id="syCopiar" hidden></button>
-  <button class="btn" style="width:100%;padding:12px;background:#fde4e4;color:var(--r)" id="sySalir">Salir del grupo</button>
+  <div style="font-size:12.5px;color:var(--g);margin:2px 0 8px">Los grupos y los compañeros los maneja el admin de tu clínica.</div>
+  <div class="code" id="syCode" hidden></div><button id="syCopiar" hidden></button><button id="sySalir" hidden></button>
  </div>
  <div id="sySin">
-  <div class="onr" style="font-weight:600;color:var(--g);display:block;line-height:1.4">No estás en ningún grupo.<br>Pedile al superadmin tu <b style="color:var(--t)">link de invitación</b>: lo abrís en este celu y quedás unido con tu nombre.</div>
-  <button id="syNuevo" hidden></button>
-  <div class="grupo" style="margin:8px 0 2px">¿Te pasaron un código?</div>
-  <div class="fila"><input class="in" id="syIn" placeholder="CÓDIGO" autocomplete="off" maxlength="12"><button class="btn" style="padding:0 16px" id="syUnir">Unirme</button></div>
+  <div class="onr" style="font-weight:600;color:var(--g);display:block;line-height:1.4">Todavía no tenés grupo asignado.<br>Pedile al admin de tu clínica que te sume a uno. Mientras tanto podés usar la app igual: lo que anotes queda en tu celu.</div>
+  <button id="syNuevo" hidden></button><input id="syIn" hidden><button id="syUnir" hidden></button>
  </div>
  <button class="btn" style="padding:12px" id="syCerrar">Cerrar</button>
 </div></div>
@@ -407,6 +426,16 @@ function render(){
    b.innerHTML=`${l.slice(1)}${p?'<small>'+esc(p.ap)+'</small>':''}`;b.onclick=()=>{if(p)ir('ahora');else{selL=l;ir('ing')}};$(cont).appendChild(b)})};
   mk('mBox',BOX);mk('mCam',CAM);$('mCom').innerHTML='';COM.forEach(l=>{const ps=A.filter(x=>x.lug===l);const b=document.createElement('button');b.className='lug comp'+(ps.length?' ocu':'');
    b.innerHTML=`<b>🪑 ${l} · ${ps.length}</b><span>${ps.map(x=>esc(x.ap)).join(', ')||'Libre'}</span>`;b.onclick=()=>{if(ps.length)ir('ahora');else{selL=l;ir('ing')}};$('mCom').appendChild(b)})}
+ if(tabOn('cons')){const L=$('lCons');const A2=enSala();const oc={};A2.forEach(p=>{if(p.lug)(oc[p.lug]=oc[p.lug]||[]).push(p)});
+  const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length)return '';const t=v.sort((a,b)=>resto(a)-resto(b))[0],r=resto(t);return `<i class="${r<=0?'cf':r<=120000?'cp':''}">${esc(t.n)} ${r<=0?'¡TIEMPO!':mmss(r)}</i>`};
+  const cel=(l,txt)=>{const ps=oc[l]||[];return `<div class="cc${ps.length?' oc':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}"><b>${txt}</b>${ps.map(p=>`<small>${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
+  const sinL=A2.filter(p=>!p.lug);
+  L.innerHTML=`<div class="sec" style="margin:0">🏥 ${esc(GNOM||'Consultorio')} · ${A2.length} en sesión</div>
+   <div class="grupo">Boxes</div><div class="cg c5">${BOX.map(l=>cel(l,l.slice(1))).join('')}</div>
+   <div class="grupo">Camillas del gym</div><div class="cg c6">${CAM.map(l=>cel(l,l.slice(1))).join('')}</div>
+   <div class="grupo">Salas</div><div class="cg c2">${cel('Magneto','🧲 Magneto')}${cel('Gym','🏋️ Gym')}</div>
+   ${sinL.length?`<div class="grupo">Sin lugar</div><div class="hoyb">${sinL.map(p=>esc(p.ap)+(p.k&&!mio(p)?' ('+esc(p.k)+')':'')).join(' · ')}</div>`:''}
+   <div style="font-size:11.5px;color:var(--g);text-align:center;margin-top:4px">Solo para mirar · se actualiza solo</div>`}
  if(tabOn('jor')){const c={};enSala().forEach(p=>p.ter.forEach(t=>{if(!t.saq)c[t.n]=(c[t.n]||0)+1}));const orden=TER.filter(n=>c[n]);
   $('maq').innerHTML=orden.length?orden.map(n=>`<span class="mq${GYMS.includes(n)?' g':''}">${ico(n)} ${esc(n)} <b>${c[n]}</b></span>`).join(''):'<span class="mut" style="font-size:13px;color:var(--g)">Ninguna en uso ahora.</span>';const H=misP().sort((a,b)=>b.lleg-a.lleg);$('rTot').textContent=misP().length;$('rAct').textContent=sinEvo().filter(mio).length;
   const D=misP().filter(p=>p.sal);$('rProm').textContent=D.length?Math.round(D.reduce((s,p)=>s+(p.sal-p.lleg),0)/D.length/60000):'–';
@@ -416,7 +445,7 @@ $('bCopiar').onclick=()=>{const t='Jornada '+S.dia+' · '+(KINE?KINE+' · ':'')+
  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Resumen copiado'),()=>toast('No se pudo copiar'))};
 let conf=0;$('bNueva').onclick=()=>{if(ahora()-conf>3000){conf=ahora();toast('Tocá de nuevo para borrar el día');return}accion('Jornada borrada',()=>{S.p.filter(mio).forEach(p=>p.del=1);S.dia=hoy()})};
 function modoBox(){$('secLug').style.display=USA?'contents':'none';document.querySelector('nav button[data-t=lug]').style.display=USA?'':'none';
- document.querySelector('nav').style.gridTemplateColumns=USA?'repeat(4,1fr)':'repeat(3,1fr)';$('cBox').checked=USA;chk()}
+ document.querySelector('nav').style.gridTemplateColumns=USA?'repeat(5,1fr)':'repeat(4,1fr)';$('cBox').checked=USA;chk()}
 $('cBox').onchange=()=>{USA=$('cBox').checked;try{localStorage.setItem('kinesa_box',USA?'1':'0')}catch(e){}if(!USA)selL=null;modoBox();toast(USA?'Boxes activados':'Boxes desactivados')};
 modoBox();
 $('eCanc').onclick=cerrarEd;$('edO').onclick=e=>{if(e.target.id==='edO')cerrarEd()};
@@ -424,15 +453,18 @@ $('eOk').onclick=()=>{const p=eP;if(!p)return;const ap=$('eAp').value.trim().toU
  const [h,m]=($('eHo').value||'').split(':').map(Number);cerrarEd();const nk=eK;accion((nk&&nk!==(p.k||KINE))?ap+' pasó a '+(nk===KINE?'vos':nk):'Editado '+ap,()=>{p.ap=ap;if(nk)p.k=nk;if(!isNaN(h)){const d=new Date(p.lleg);d.setHours(h,m,0,0);p.lleg=d.getTime()}})};
 let eConf=0;$('eBorrar').onclick=()=>{const p=eP;if(!p)return;cerrarEd();accion('Borraste a '+p.ap,()=>{p.del=1})};
 // sincronización
+const TOK=()=>localStorage.getItem('kinesa_tok')||'';
+const api=(url,o)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Kinesa-Token':TOK()},body:JSON.stringify(o||{})});
 let GNOM=localStorage.getItem('kinesa_gnom')||'';let CODE=localStorage.getItem('kinesa_code')||'',syDesde=+localStorage.getItem('kinesa_desde')||0,syEnv=+localStorage.getItem('kinesa_env')||0,syOk=0,syErr='',syBusy=0,syPend=0,syK;
 const fmtC=c=>c.slice(0,5)+'-'+c.slice(5);
 function syUI(){const on=!!CODE;const cs=companeros();if($('syCon2'))$('syCon2').innerHTML=cs.length?cs.map(c=>{const e=estK(c);const o=(ONL||[]).find(o=>o.n===c&&o.sync);return `<div class="onr"><i class="kd ${e}"></i>${esc(c)}<small>${{on:'usando la app',aus:'ausente',off:'desconectado'}[e]}${e!=='on'&&o&&o.v?' · '+haceTxt(o.v):''}</small></div>`}).join(''):'<div class="onr" style="font-weight:600;color:var(--g)">Todavía no entró nadie más. El superadmin le manda el link de invitación a cada compañero.</div>';$('syCon').style.display=on?'':'none';$('sySin').style.display=on?'none':'';if(on)$('syCode').textContent=fmtC(CODE);if($('syGrupo'))$('syGrupo').textContent=on&&GNOM?'🏥 '+GNOM:'';
  const st=syErr?`<span class="sydot err"></span>${esc(syErr)}`:on?(syOk?`<span class="sydot ok"></span>Sincronizado ${hm(syOk)}`:'<span class="sydot"></span>Conectando…'):'Este celu no está en ningún grupo.';$('syEstado').innerHTML=st;
  $('bSync').textContent=on?(syErr?'🔗 Grupo ⚠':GNOM?'🔗 '+GNOM:cs.length?'🔗 Con '+(cs.length>2?cs.slice(0,2).join(', ')+' +'+(cs.length-2):cs.join(' y ')):'🔗 Esperando compañero'):'🔗 Sin grupo';$('bSync').style.background=on?(syErr?'#fde4e4':'#e3f3f2'):'';$('bSync').style.color=on?(syErr?'var(--r)':'var(--v)'):''}
 function pedirSync(){if(!CODE)return;clearTimeout(syK);syK=setTimeout(sincronizar,250)}
-const abierto=()=>['ingO','hoja','lugO','edO','nomO'].some(i=>$(i).classList.contains('on'));
+const abierto=()=>['ingO','hoja','lugO','edO','nomO','logO'].some(i=>$(i).classList.contains('on'));
 async function sincronizar(){if(!CODE||syBusy){syPend=1;return}syBusy=1;
- try{const env=ahora();const t0=Date.now();const r=await fetch('sync.php?a=sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:CODE,desde:syDesde,p:S.p.filter(p=>(p.u||0)>syEnv)})});const j=await r.json();ajustarReloj(t0,Date.now(),j.t);
+ try{const env=ahora();const t0=Date.now();const r=await api('sync.php?a=sync',{desde:syDesde,p:S.p.filter(p=>(p.u||0)>syEnv)});const j=await r.json();ajustarReloj(t0,Date.now(),j.t);
+  if(r.status===401){syBusy=0;cuentaFuera(j.error);return}if(r.status===409||r.status===404){syBusy=0;CODE='';GNOM='';localStorage.removeItem('kinesa_code');localStorage.removeItem('kinesa_gnom');syUI();refrescarYo();return}
   if(!r.ok)throw new Error(j.error||'Error '+r.status);
   if(abierto()){syPend=1}else{let cambio=0;
    j.p.forEach(sp=>{const i=S.p.findIndex(x=>x.id===sp.id);if(i<0){S.p.push(sp);cambio=1}else if((sp.u||0)>(S.p[i].u||0)){S.p[i]=sp;cambio=1}HS[sp.id]=hashP(i<0?sp:S.p[i])});
@@ -453,23 +485,53 @@ $('sySalir').onclick=()=>{if(ahora()-eConf>3000){eConf=ahora();toast('Tocá de n
 $('syCopiar').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(fmtC(CODE)):Promise.reject()).then(()=>toast('Código copiado'),()=>toast('No se pudo copiar'))};
 syUI();if(CODE)setTimeout(sincronizar,300);
 // ---- nombre + quién está conectado
-function nomUI(){$('hNom').textContent=KINE?'👤 '+KINE:'';$('bNom').textContent='👤 '+(KINE||'Poné tu nombre')+'  ✎';$('syNom').value=KINE}
-$('bNom').onclick=()=>{$('nIn').value=KINE;$('nomO').classList.add('on');setTimeout(()=>$('nIn').focus(),60)};
+function nomUI(){$('hNom').textContent=KINE?'👤 '+KINE:'';$('bNom').innerHTML='👤 <b>'+esc(KINE||'—')+'</b>'+(YO&&YO.usuario?' <span style="font-weight:600;color:var(--g)">· '+esc(YO.usuario)+(YO.clinica?' · '+esc(YO.clinica.nombre):'')+'</span>':'')+'<span style="float:right;color:var(--r)">Cerrar sesión</span>';$('syNom').value=KINE}
+let salK=0;$('bNom').onclick=()=>{if(ahora()-salK>3000){salK=ahora();toast('Tocá de nuevo para cerrar sesión (se borra la lista de este celu)');return}api('auth.php?a=salir').catch(()=>{});cuentaFuera('')};
 $('nOk').onclick=()=>{const v=$('nIn').value.trim().toUpperCase().slice(0,20);if(!v){toast('Escribí tu nombre');return}fijarKine(v);$('nomO').classList.remove('on');$('nIn').blur();nomUI();latir();toast('Hola '+v+' 👋')};
 $('nIn').onkeydown=e=>{if(e.key==='Enter')$('nOk').click()};
 function onBadge(){const c={on:0,aus:0,off:0};(ONL||[]).forEach(o=>c[o.e||'on']++);const h=['on','aus','off'].filter(e=>e==='on'||c[e]).map(e=>`<i class="kd ${e}"></i>${c[e]}`).join('<span style="opacity:.4;margin:0 5px">·</span>');$('onN').innerHTML=h}
 if(ONL.length)onBadge();
 let DEV=localStorage.getItem('kinesa_dev');if(!DEV||DEV.length!==16){DEV=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('kinesa_dev',DEV)}
 function companeros(){const a=new Set(P().filter(p=>p.k&&p.k!==KINE).map(p=>p.k));(ONL||[]).forEach(o=>{if(o.sync&&!o.yo&&o.n&&o.n!==KINE)a.add(o.n)});return CODE?[...a].sort():[]}
-async function latir(){if(!KINE)return;try{const t0=Date.now();const j=await fetch('sync.php?a=online',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:DEV,nombre:KINE,code:CODE})}).then(r=>r.json());
+async function latir(){if(!KINE||!TOK())return;try{const t0=Date.now();const rr=await api('sync.php?a=online',{dev:DEV});const j=await rr.json();if(rr.status===401){cuentaFuera(j.error);return}
  ajustarReloj(t0,Date.now(),j.t);if(j.l){ONL=j.l;try{syUI()}catch(e){}try{localStorage.setItem('kinesa_onl',JSON.stringify(ONL))}catch(e){}onBadge();render();if($('onO').classList.contains('on'))onUI()}}catch(e){$('onN').textContent='–'}}
 function onUI(){const L={on:'usando la app',aus:'ausente',off:'desconectado'};$('onL').innerHTML=ONL.length?ONL.map(o=>{const e=o.e||'on';return `<div class="onr"><i class="kd ${e}"></i>${esc(o.n||'Sin nombre')}${o.sync?' 🔗':''}<small>${o.yo?'vos':L[e]+(e!=='on'&&o.v?' · '+haceTxt(o.v):'')}</small></div>`}).join(''):'<div class="vacio">Nadie más por ahora</div>'}
 $('bOn').title='Conectados';$('bOn').onclick=()=>{onUI();$('onO').classList.add('on');latir()};$('onCerrar').onclick=()=>$('onO').classList.remove('on');$('onO').onclick=e=>{if(e.target.id==='onO')$('onO').classList.remove('on')};
 setInterval(()=>{if(!document.hidden)latir()},5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){try{navigator.sendBeacon&&navigator.sendBeacon('sync.php?a=online',new Blob([JSON.stringify({dev:DEV,fuera:1})],{type:'application/json'}))}catch(e){}}else latir()});
-{const h=new URLSearchParams(location.hash.slice(1));const uc=(h.get('unir')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),un=(h.get('n')||'').trim().toUpperCase().slice(0,20);
- if(uc.length===10){if(un)fijarKine(un);if(CODE!==uc){CODE=uc;localStorage.setItem('kinesa_code',CODE);syDesde=0;syEnv=0;syErr='';syOk=0}history.replaceState(null,'',location.pathname);syUI();sincronizar();setTimeout(()=>toast('✓ Te uniste al grupo'+(un?' como '+un:'')),600)}}
-nomUI();if(!KINE)setTimeout(()=>{$('nIn').value='';$('nomO').classList.add('on')},500);else latir();
+// ---- cuenta: entrar, activar, salir
+let YO=null;try{YO=JSON.parse(localStorage.getItem('kinesa_yo'))}catch(e){}
+function aplicarYo(yo){if(!yo)return;YO=yo;try{localStorage.setItem('kinesa_yo',JSON.stringify(yo))}catch(e){}
+ if(yo.nombre&&yo.nombre!==KINE)fijarKine(yo.nombre);
+ const nc=yo.grupo?yo.grupo.code:'';if(nc!==CODE){CODE=nc;if(nc)localStorage.setItem('kinesa_code',nc);else localStorage.removeItem('kinesa_code');syDesde=0;syEnv=0;syErr='';syOk=0}
+ GNOM=yo.grupo?yo.grupo.nombre:'';try{localStorage.setItem('kinesa_gnom',GNOM)}catch(e){}
+ syUI();nomUI();render();if(CODE)sincronizar();latir()}
+async function refrescarYo(){if(!TOK())return;try{const r=await api('auth.php?a=yo');const j=await r.json();if(r.status===401)return cuentaFuera(j.error);if(j.yo)aplicarYo(j.yo)}catch(e){}}
+function cuentaFuera(msg){localStorage.removeItem('kinesa_tok');localStorage.removeItem('kinesa_yo');YO=null;CODE='';GNOM='';localStorage.removeItem('kinesa_code');localStorage.removeItem('kinesa_gnom');
+ S={dia:hoy(),p:[]};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}KINE='';localStorage.removeItem('kinesa_kine');mostrarLogin('login',msg)}
+let LGM='login',LGINV='';
+function mostrarLogin(modo,err){LGM=modo||'login';$('logO').classList.add('on');const act=LGM==='activar';
+ $('lgTit').textContent=act?'Creá tu contraseña':'Entrá con tu cuenta';$('lgUsrW').hidden=act;$('lgP2W').hidden=!act;$('lgP1L').textContent=act?'Contraseña nueva':'Contraseña';
+ $('lgP1').autocomplete=act?'new-password':'current-password';$('lgOk').textContent=act?'Crear y entrar':'Entrar';$('lgSub').textContent='';
+ const e=$('lgErr');e.hidden=!err;e.textContent=err||'';setTimeout(()=>(act?$('lgP1'):$('lgUsr')).focus(),80)}
+$('lgUsr').onkeydown=e=>{if(e.key==='Enter')$('lgP1').focus()};$('lgP1').onkeydown=e=>{if(e.key==='Enter'){if(LGM==='activar')$('lgP2').focus();else $('lgOk').click()}};$('lgP2').onkeydown=e=>{if(e.key==='Enter')$('lgOk').click()};
+$('lgOk').onclick=async()=>{const e=$('lgErr');e.hidden=true;const b=$('lgOk');if(b.disabled)return;
+ let body,url;if(LGM==='activar'){const c1=$('lgP1').value,c2=$('lgP2').value;if(c1.length<6){e.textContent='La contraseña tiene que tener al menos 6 caracteres.';e.hidden=false;return}if(c1!==c2){e.textContent='Las dos contraseñas no coinciden.';e.hidden=false;return}url='auth.php?a=activar';body={inv:LGINV,clave:c1}}
+ else{const u=$('lgUsr').value.trim();if(!u||!$('lgP1').value){e.textContent='Poné tu usuario y tu contraseña.';e.hidden=false;return}url='auth.php?a=login';body={usuario:u,clave:$('lgP1').value}}
+ b.disabled=true;b.textContent='Entrando…';
+ try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();
+  if(!r.ok||!j.token)throw new Error(j.error||'No se pudo entrar.');
+  localStorage.setItem('kinesa_tok',j.token);$('lgP1').value='';$('lgP2').value='';$('logO').classList.remove('on');aplicarYo(j.yo);toast('Hola '+j.yo.nombre+' 👋');pedirNotif()}
+ catch(x){e.textContent=navigator.onLine===false?'Sin internet: conectate para entrar.':x.message;e.hidden=false}
+ b.disabled=false;b.textContent=LGM==='activar'?'Crear y entrar':'Entrar'};
+{const h=new URLSearchParams(location.hash.slice(1));const inv=(h.get('activar')||'').replace(/[^a-f0-9]/g,'');
+ if(inv.length===32){LGINV=inv;history.replaceState(null,'',location.pathname);mostrarLogin('activar');
+  fetch('auth.php?a=invitacion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({inv})}).then(r=>r.json()).then(j=>{if(j.error){mostrarLogin('login',j.error);return}$('lgTit').textContent='Hola '+j.nombre+' 👋';$('lgSub').textContent=(j.clinica?j.clinica+' · ':'')+'tu usuario es «'+j.usuario+'». Creá tu contraseña.'}).catch(()=>{})}
+ else if(!TOK())mostrarLogin('login');
+ else{nomUI();latir();refrescarYo()}}
+setInterval(()=>{if(!document.hidden&&TOK())refrescarYo()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOK())refrescarYo()});
+nomUI();
 addEventListener('pageshow',()=>{if(KINE)latir()});addEventListener('focus',()=>{if(KINE)latir()});
 
 $('bAvis').onclick=()=>activarAvisos(true);estadoAvisos();

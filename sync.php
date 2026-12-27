@@ -20,8 +20,9 @@ if ($a === 'nuevo') { n7json(403, ['error' => 'Los grupos se crean desde el supe
 }
 if ($a === 'online') {   // quién tiene la app: verde = usándola, naranja = ausente (minimizada hace poco), rojo = desconectado
     $mk = fn() => n7db()->exec("CREATE TABLE IF NOT EXISTS n7k_online2 (dev CHAR(16) PRIMARY KEY, nombre VARCHAR(20) NOT NULL, grupo CHAR(12) NOT NULL DEFAULT '', t BIGINT NOT NULL, oculto TINYINT NOT NULL DEFAULT 0, KEY (t)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $dev = preg_replace('/[^a-z0-9]/', '', (string)($b['dev'] ?? '')); $nom = mb_substr(trim((string)($b['nombre'] ?? '')), 0, 20);
-    $c = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($b['code'] ?? ''))); $g = $c !== '' ? substr(sha1('kinesa' . $c), 0, 12) : '';
+    $yo = nkYo(empty($b['fuera']));   // con la cuenta: el nombre y el grupo salen de ahí
+    $dev = preg_replace('/[^a-z0-9]/', '', (string)($b['dev'] ?? '')); $nom = $yo ? $yo['nombre'] : '';
+    $c = $yo ? (string)$yo['grupo'] : ''; $g = $c !== '' ? substr(sha1('kinesa' . $c), 0, 12) : '';
     if (strlen($dev) !== 16) n7json(400, ['error' => 'Dispositivo inválido.']);
     $fuera = !empty($b['fuera']) ? 1 : 0;
     $ins = fn() => $fuera
@@ -44,8 +45,8 @@ if ($a === 'online') {   // quién tiene la app: verde = usándola, naranja = au
     n7json(200, ['l' => $l, 't' => (int)(microtime(true) * 1000)]);
 }
 if ($a === 'sync') {
-    $c = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($b['code'] ?? '')));
-    if (!preg_match('/^[A-Z2-9]{10}$/', $c)) n7json(400, ['error' => 'Código inválido.']);
+    $yo = nkYo(); $c = (string)$yo['grupo'];
+    if (!preg_match('/^[A-Z2-9]{10}$/', $c)) n7json(409, ['error' => 'Todavía no tenés grupo asignado. Pedile al admin que te sume a uno.', 'singrupo' => true]);
     $in = is_array($b['p'] ?? null) ? array_slice($b['p'], 0, 600) : [];
     $pdo = n7db(); $pdo->beginTransaction();
     $row = n7q('SELECT data FROM n7k_sync WHERE code = ? FOR UPDATE', [$c])->fetch();

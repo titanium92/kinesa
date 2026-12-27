@@ -16,18 +16,19 @@ $rems = array_values(array_filter($rems, fn($r) => ($r['e'] ?? 0) > time()));
 $guardarRems = function (array $r) { try { n7q("INSERT INTO n7_clave (k, v) VALUES ('kinesa_admin_rem', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [json_encode(array_slice($r, -10))]); } catch (Throwable $e) {} };
 $ck = (string)($_COOKIE['nk_rem'] ?? '');
 if (isset($_GET['salir'])) {
-    unset($_SESSION['nk_admin']);
+    unset($_SESSION['nk_admin'], $_SESSION['nk_uid']);
     if ($ck !== '') { $guardarRems(array_values(array_filter($rems, fn($r) => $r['h'] !== hash('sha256', $ck)))); setcookie('nk_rem', '', ['expires' => time() - 3600, 'path' => '/', 'secure' => n7https(), 'httponly' => true, 'samesite' => 'Lax']); }
     header('Location: admin.php'); exit;
 }
-if (empty($_SESSION['nk_admin']) && $guardada && $ck !== '' && in_array(hash('sha256', $ck), array_column($rems, 'h'), true)) { session_regenerate_id(true); $_SESSION['nk_admin'] = 1; }
-$recordar = function () use ($rems, $guardarRems) {
+if (empty($_SESSION['nk_admin']) && empty($_SESSION['nk_uid']) && $ck !== '') { foreach ($rems as $r) if (hash_equals($r['h'], hash('sha256', $ck))) { session_regenerate_id(true); if (!empty($r['u'])) $_SESSION['nk_uid'] = (int)$r['u']; elseif ($guardada) $_SESSION['nk_admin'] = 1; break; } }
+$recordar = function (int $uid = 0) use ($rems, $guardarRems) {
     if (empty($_POST['recordar'])) return;
-    $tok = bin2hex(random_bytes(32)); $rems[] = ['h' => hash('sha256', $tok), 'e' => time() + 30 * 86400]; $guardarRems($rems);
+    $tok = bin2hex(random_bytes(32)); $rems[] = ['h' => hash('sha256', $tok), 'e' => time() + 30 * 86400, 'u' => $uid]; $guardarRems($rems);
     setcookie('nk_rem', $tok, ['expires' => time() + 30 * 86400, 'path' => '/', 'secure' => n7https(), 'httponly' => true, 'samesite' => 'Lax']);
 };
 $msg = '';
-if (empty($_SESSION['nk_admin']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clave'])) {
+if (empty($_SESSION['nk_admin']) && empty($_SESSION['nk_uid']) && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clave'])) {
+    $usrIn = nkUsuarioSlug((string)($_POST['usuario'] ?? ''));
     if (count($fallos) >= 8) $msg = 'Demasiados intentos. Esperá 15 minutos.';
     elseif (!n7csrfOk($_POST['csrf'] ?? null)) $msg = 'La página quedó vieja: recargala.';
     elseif (!$guardada) {
@@ -36,71 +37,127 @@ if (empty($_SESSION['nk_admin']) && $_SERVER['REQUEST_METHOD'] === 'POST' && iss
         elseif (mb_strlen($c1) < 8) $msg = 'La contraseña tiene que tener al menos 8 caracteres.';
         elseif ($c1 !== $c2) $msg = 'Las dos contraseñas no coinciden.';
         else { n7q("INSERT IGNORE INTO n7_clave (k, v) VALUES ('kinesa_admin', ?)", [password_hash($c1, PASSWORD_DEFAULT)]); session_regenerate_id(true); $_SESSION['nk_admin'] = 1; $recordar(); header('Location: admin.php'); exit; }
+    } elseif ($usrIn !== '' && $usrIn !== 'superadmin') {   // admin de una clínica
+        $ua = n7q("SELECT * FROM nk_usuarios WHERE usuario = ? AND rol = 'admin'", [$usrIn])->fetch() ?: null;
+        if ($ua && $ua['activo'] && $ua['pass_hash'] && password_verify((string)$_POST['clave'], $ua['pass_hash'])) { session_regenerate_id(true); $_SESSION['nk_uid'] = (int)$ua['id']; n7q('UPDATE nk_usuarios SET ultimo = ? WHERE id = ?', [nkAhora(), $ua['id']]); @unlink($ipk); $recordar((int)$ua['id']); header('Location: admin.php'); exit; }
+        $msg = $ua && !$ua['activo'] ? 'Tu cuenta está desactivada.' : 'Usuario o contraseña incorrectos.'; $fallos[] = time(); sleep(1);
     } else {
         if (password_verify((string)$_POST['clave'], $guardada)) { session_regenerate_id(true); $_SESSION['nk_admin'] = 1; @unlink($ipk); $recordar(); header('Location: admin.php'); exit; }
-        $msg = 'Contraseña incorrecta.'; $fallos[] = time(); sleep(1);
+        $msg = 'Usuario o contraseña incorrectos.'; $fallos[] = time(); sleep(1);
     }
     @file_put_contents($ipk, json_encode($fallos));
 }
-if (empty($_SESSION['nk_admin'])) {
+$ADM = !empty($_SESSION['nk_uid']) ? (n7q("SELECT * FROM nk_usuarios WHERE id = ? AND rol = 'admin' AND activo = 1", [$_SESSION['nk_uid']])->fetch() ?: null) : null;
+if (!empty($_SESSION['nk_uid']) && !$ADM) unset($_SESSION['nk_uid']);
+if (empty($_SESSION['nk_admin']) && !$ADM) {
     $nuevo = !$guardada; ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Superadmin</title><link rel="icon" href="icon-192.png">
 <style>*{box-sizing:border-box;margin:0}body{font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#125b50;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
 form{background:#f3f6f6;border-radius:18px;padding:22px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px #0005}img{width:64px;align-self:center;background:#125b50;border-radius:14px;padding:6px}
 h1{font-size:19px;text-align:center;color:#17302f}p{font-size:13px;color:#6b8584;text-align:center}label{font-size:12px;font-weight:700;color:#6b8584;text-transform:uppercase}
 input{border:2px solid #d4dfdf;border-radius:10px;padding:11px;font-size:16px;width:100%}input:focus{outline:none;border-color:#14a3a1}button{border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:800;background:#125b50;color:#fff;cursor:pointer}
 .e{background:#fde4e4;color:#c03;border-radius:9px;padding:9px;font-size:13.5px;font-weight:600;text-align:center}</style></head><body>
-<form method="post"><img src="logo.png" alt=""><h1>Kinesa · Superadmin</h1>
+<form method="post"><img src="logo.png" alt=""><h1>Kinesa · <?= $nuevo ? 'Superadmin' : 'Administración' ?></h1>
 <?php if ($nuevo): ?><p>Primera vez: creá tu contraseña de superadmin. El código de instalación sirve una sola vez.</p><?php endif; ?>
 <?php if ($msg): ?><div class="e"><?= $h0($msg) ?></div><?php endif; ?>
 <input type="hidden" name="csrf" value="<?= $h0(n7csrf()) ?>">
 <?php if ($nuevo): ?><label>Código de instalación</label><input name="codigo" autocomplete="off" autocapitalize="characters" required><?php endif; ?>
-<label><?= $nuevo ? 'Nueva contraseña' : 'Contraseña' ?></label><input type="password" name="clave" autocomplete="<?= $nuevo ? 'new-password' : 'current-password' ?>" required autofocus>
+<?php if (!$nuevo): ?><label>Usuario</label><input name="usuario" autocomplete="username" autocapitalize="none" placeholder="tu usuario (superadmin: «superadmin»)" required autofocus><?php endif; ?>
+<label><?= $nuevo ? 'Nueva contraseña' : 'Contraseña' ?></label><input type="password" name="clave" autocomplete="<?= $nuevo ? 'new-password' : 'current-password' ?>" required>
 <?php if ($nuevo): ?><label>Repetir contraseña</label><input type="password" name="clave2" autocomplete="new-password" required><?php endif; ?>
 <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:#17302f;font-weight:600"><input type="checkbox" name="recordar" value="1" style="width:20px;height:20px;accent-color:#125b50" checked> Mantener la sesión en esta PC (30 días)</label>
 <button><?= $nuevo ? 'Crear y entrar' : 'Entrar' ?></button></form></body></html><?php exit;
 }
-$yo = ['nombre' => 'Superadmin'];
+$SUPER = !empty($_SESSION['nk_admin']);
+$CL = $SUPER ? ((int)($_GET['cl'] ?? $_SESSION['nk_cl'] ?? 0) ?: null) : (int)$ADM['clinica_id'];
+if ($SUPER && isset($_GET['cl'])) $_SESSION['nk_cl'] = (int)$_GET['cl'];
+$yo = ['nombre' => $SUPER ? 'Superadmin' : $ADM['nombre']];
+$clinicas = []; try { foreach (n7q('SELECT * FROM nk_clinicas ORDER BY nombre')->fetchAll() as $r) $clinicas[(int)$r['id']] = $r; } catch (Throwable $e) {}
+$clNom = $CL ? ($clinicas[$CL]['nombre'] ?? 'Clínica') : 'Todas las clínicas';
 $t = (int)(microtime(true) * 1000);
 $q = function (string $sql, array $p = []) { try { return n7q($sql, $p)->fetchAll(); } catch (Throwable $e) { return []; } };
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 $hace = function (int $v) use ($t) { $m = (int)round(($t - $v) / 60000); return $m < 1 ? 'recién' : ($m < 60 ? "hace $m min" : ($m < 1440 ? 'hace ' . round($m / 60) . ' h' : 'hace ' . round($m / 1440) . ' d')); };
 $fecha = fn($v) => gmdate('d/m H:i', (int)($v / 1000) - 3 * 3600);
-// --- acciones
-$ok = '';
+// --- acciones (cada una revisa que lo que toca sea de tu clínica)
+$ok = ''; $link = null;
+$base = (n7https() ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.\-:]/', '', $_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/index.html';
+$grupoMio = function (string $c) use ($SUPER, $CL) { if (!preg_match('/^[A-Z2-9]{10}$/', $c)) return null; $g = n7q('SELECT * FROM n7k_grupos WHERE code = ?', [$c])->fetch() ?: null; if (!$g) return $SUPER ? ['code' => $c, 'clinica_id' => null] : null; return ($SUPER || (int)$g['clinica_id'] === $CL) ? $g : null; };
+$usuMio = function ($id) use ($SUPER, $CL, $ADM) { $u = n7q('SELECT * FROM nk_usuarios WHERE id = ?', [(int)$id])->fetch() ?: null; if (!$u) return null; if (!$SUPER && (int)$u['clinica_id'] !== $CL) return null; return $u; };
+$nuevoCodigo = function () use ($t) { $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for ($i = 0; $i < 5; $i++) { $c = ''; for ($k = 0; $k < 10; $k++) $c .= $abc[random_int(0, 31)]; try { n7q('INSERT INTO n7k_sync (code, data, t) VALUES (?, ?, ?)', [$c, '[]', $t]); return $c; } catch (Throwable $e) {} } return ''; };
+$crearUsuario = function (int $cl, string $nombre, string $usuario, string $rol, ?string $grupo) use ($t) {
+    $nombre = nkNorm($nombre, 20); $usuario = nkUsuarioSlug($usuario !== '' ? $usuario : $nombre);
+    if ($nombre === '' || $usuario === '') return [null, 'Poné el nombre y el usuario.'];
+    if (n7q('SELECT 1 FROM nk_usuarios WHERE usuario = ?', [$usuario])->fetchColumn()) return [null, "El usuario «{$usuario}» ya existe: elegí otro."];
+    if (n7q('SELECT 1 FROM nk_usuarios WHERE clinica_id = ? AND nombre = ?', [$cl, $nombre])->fetchColumn()) return [null, "Ya hay alguien que se llama «{$nombre}» en la clínica: agregale una inicial (ej: {$nombre} R)."];
+    n7q('INSERT INTO nk_usuarios (clinica_id, usuario, nombre, rol, grupo, activo, creado) VALUES (?, ?, ?, ?, ?, 1, ?)', [$cl, $usuario, $nombre, $rol === 'admin' ? 'admin' : 'kine', $grupo ?: null, $t]);
+    $id = (int)n7db()->lastInsertId(); return [$id, ''];
+};
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && n7csrfOk($_POST['csrf'] ?? null)) {
     $a = (string)($_POST['a'] ?? '');
-    $mkG = fn() => n7db()->exec("CREATE TABLE IF NOT EXISTS n7k_grupos (code CHAR(10) PRIMARY KEY, nombre VARCHAR(60) NOT NULL, miembros TEXT NOT NULL, creado BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $lista = function ($txt) { $l = []; foreach (preg_split('/[,\n;]+/', (string)$txt) as $x) { $x = mb_strtoupper(mb_substr(trim($x), 0, 20)); if ($x !== '' && !in_array($x, $l, true)) $l[] = $x; } return array_slice($l, 0, 40); };
+    // clínicas (solo superadmin)
+    if ($SUPER && $a === 'crear_clinica') {
+        $nom = mb_substr(trim((string)($_POST['nombre'] ?? '')), 0, 80);
+        if ($nom === '') $ok = 'Poné el nombre de la clínica.';
+        else { n7q('INSERT INTO nk_clinicas (nombre, creado) VALUES (?, ?)', [$nom, $t]); $cid = (int)n7db()->lastInsertId(); $_SESSION['nk_cl'] = $cid;
+            $ok = "Clínica «{$nom}» creada.";
+            if (trim((string)($_POST['admin'] ?? '')) !== '') { [$uid, $err] = $crearUsuario($cid, (string)$_POST['admin'], (string)($_POST['usuario'] ?? ''), 'admin', null);
+                if ($uid) { $u = n7q('SELECT * FROM nk_usuarios WHERE id = ?', [$uid])->fetch(); $link = ['n' => $u['nombre'], 'u' => $u['usuario'], 'url' => $base . '#activar=' . nkInvitar($uid), 'adm' => 1]; $ok .= ' Mandale el link a su admin.'; } else $ok .= ' ' . $err; } }
+    }
+    if ($SUPER && $a === 'renombrar_clinica' && isset($clinicas[(int)($_POST['id'] ?? 0)])) { n7q('UPDATE nk_clinicas SET nombre = ? WHERE id = ?', [mb_substr(trim((string)$_POST['nombre']), 0, 80) ?: 'Clínica', (int)$_POST['id']]); $ok = 'Clínica guardada.'; }
+    if ($SUPER && $a === 'borrar_clinica' && isset($clinicas[(int)($_POST['id'] ?? 0)])) {
+        $cid = (int)$_POST['id'];
+        foreach (n7q('SELECT code FROM n7k_grupos WHERE clinica_id = ?', [$cid])->fetchAll() as $g) { n7q('DELETE FROM n7k_sync WHERE code = ?', [$g['code']]); }
+        n7q('DELETE FROM n7k_grupos WHERE clinica_id = ?', [$cid]); n7q('DELETE k FROM nk_tokens k JOIN nk_usuarios u ON u.id = k.usuario_id WHERE u.clinica_id = ?', [$cid]);
+        n7q('DELETE FROM nk_usuarios WHERE clinica_id = ?', [$cid]); n7q('DELETE FROM nk_clinicas WHERE id = ?', [$cid]); unset($_SESSION['nk_cl']); $ok = 'Clínica borrada con sus grupos y cuentas.';
+    }
+    // grupos / turnos
     if ($a === 'crear_grupo') {
-        $nom = mb_substr(trim((string)($_POST['nombre'] ?? '')), 0, 60);
-        if ($nom === '') $ok = 'Poné un nombre para el grupo.';
-        else {
-            $mkG(); n7db()->exec("CREATE TABLE IF NOT EXISTS n7k_sync (code CHAR(10) PRIMARY KEY, data MEDIUMTEXT NOT NULL, t BIGINT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-            $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            for ($i = 0; $i < 5; $i++) { $c = ''; for ($k = 0; $k < 10; $k++) $c .= $abc[random_int(0, 31)];
-                try { n7q('INSERT INTO n7k_sync (code, data, t) VALUES (?, ?, ?)', [$c, '[]', $t]); break; } catch (Throwable $e) { $c = ''; } }
-            if ($c) { n7q('INSERT INTO n7k_grupos (code, nombre, miembros, creado) VALUES (?, ?, ?, ?)', [$c, $nom, json_encode($lista($_POST['miembros'] ?? '')), $t]); $ok = "Grupo «{$nom}» creado. Mandale a cada uno su link de invitación."; }
-        }
+        $nom = mb_substr(trim((string)($_POST['nombre'] ?? '')), 0, 60); $cid = $SUPER ? (int)($_POST['clinica'] ?? $CL) : $CL;
+        if ($nom === '') $ok = 'Poné un nombre para el grupo.'; elseif (!$cid || ($SUPER && !isset($clinicas[$cid]))) $ok = 'Elegí la clínica del grupo.';
+        elseif ($c = $nuevoCodigo()) { n7q('INSERT INTO n7k_grupos (code, nombre, miembros, creado, clinica_id) VALUES (?, ?, ?, ?, ?)', [$c, $nom, '[]', $t, $cid]); $ok = "Grupo «{$nom}» creado. Sumale kines desde la solapa Kines."; }
     }
-    if (in_array($a, ['miembros', 'adoptar'], true) && preg_match('/^[A-Z2-9]{10}$/', (string)($_POST['code'] ?? ''))) {
-        $mkG(); $nom = mb_substr(trim((string)($_POST['nombre'] ?? '')), 0, 60) ?: 'Grupo';
-        n7q('INSERT INTO n7k_grupos (code, nombre, miembros, creado) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), miembros = VALUES(miembros)', [$_POST['code'], $nom, json_encode($lista($_POST['miembros'] ?? '')), $t]);
-        $ok = 'Grupo guardado.';
+    if ($a === 'renombrar_grupo' && ($g = $grupoMio((string)($_POST['code'] ?? '')))) { n7q('UPDATE n7k_grupos SET nombre = ? WHERE code = ?', [mb_substr(trim((string)$_POST['nombre']), 0, 60) ?: 'Grupo', $g['code']]); $ok = 'Grupo guardado.'; }
+    if ($a === 'borrar_grupo' && ($g = $grupoMio((string)($_POST['code'] ?? '')))) {
+        n7q('DELETE FROM n7k_grupos WHERE code = ?', [$g['code']]); n7q('DELETE FROM n7k_sync WHERE code = ?', [$g['code']]); n7q('UPDATE nk_usuarios SET grupo = NULL WHERE grupo = ?', [$g['code']]);
+        $ok = 'Grupo borrado. Sus kines quedaron sin grupo (podés pasarlos a otro desde Kines).';
     }
-    if ($a === 'borrar_grupo' && preg_match('/^[A-Z2-9]{10}$/', (string)($_POST['code'] ?? ''))) { try { n7q('DELETE FROM n7k_grupos WHERE code = ?', [$_POST['code']]); } catch (Throwable $e) {} }
-    if ($a === 'borrar_grupo' && preg_match('/^[A-Z2-9]{10}$/', (string)($_POST['code'] ?? ''))) { n7q('DELETE FROM n7k_sync WHERE code = ?', [$_POST['code']]); $ok = 'Grupo borrado. Sus celus quedaron sin sincronizar (sus pacientes siguen en cada celu).'; }
+    // kines y admins
+    if ($a === 'crear_kine') {
+        $cid = $SUPER ? (int)($_POST['clinica'] ?? $CL) : $CL; $gr = (string)($_POST['grupo'] ?? ''); $gok = $gr === '' ? true : (bool)$grupoMio($gr);
+        if (!$cid) $ok = 'Elegí la clínica.'; elseif (!$gok) $ok = 'Ese grupo no es de tu clínica.';
+        else { [$uid, $err] = $crearUsuario($cid, (string)($_POST['nombre'] ?? ''), (string)($_POST['usuario'] ?? ''), (string)($_POST['rol'] ?? 'kine'), $gr ?: null);
+            if ($uid) { $u = n7q('SELECT * FROM nk_usuarios WHERE id = ?', [$uid])->fetch(); $link = ['n' => $u['nombre'], 'u' => $u['usuario'], 'url' => $base . '#activar=' . nkInvitar($uid), 'adm' => $u['rol'] === 'admin']; $ok = "Cuenta de {$u['nombre']} creada. Mandale el link para que cree su contraseña."; } else $ok = $err; }
+    }
+    if ($a === 'link_kine' && ($u = $usuMio($_POST['id'] ?? 0))) { $link = ['n' => $u['nombre'], 'u' => $u['usuario'], 'url' => $base . '#activar=' . nkInvitar((int)$u['id']), 'adm' => $u['rol'] === 'admin', 'reset' => (bool)$u['pass_hash']]; $ok = 'Link nuevo para ' . $u['nombre'] . ' (vale 7 días, una sola vez).'; }
+    if ($a === 'grupo_kine' && ($u = $usuMio($_POST['id'] ?? 0))) { $gr = (string)($_POST['grupo'] ?? ''); if ($gr === '' || $grupoMio($gr)) { n7q('UPDATE nk_usuarios SET grupo = ? WHERE id = ?', [$gr ?: null, $u['id']]); $ok = $u['nombre'] . ($gr ? ' pasó de grupo.' : ' quedó sin grupo.'); } }
+    if ($a === 'activo_kine' && ($u = $usuMio($_POST['id'] ?? 0)) && (!$ADM || (int)$u['id'] !== (int)$ADM['id'])) {
+        $on = !empty($_POST['on']) ? 1 : 0; n7q('UPDATE nk_usuarios SET activo = ? WHERE id = ?', [$on, $u['id']]); if (!$on) n7q('DELETE FROM nk_tokens WHERE usuario_id = ?', [$u['id']]);
+        $ok = $u['nombre'] . ($on ? ' volvió a tener acceso.' : ' quedó desactivado: ya no puede entrar.');
+    }
+    if ($a === 'borrar_kine' && ($u = $usuMio($_POST['id'] ?? 0)) && (!$ADM || (int)$u['id'] !== (int)$ADM['id'])) { n7q('DELETE FROM nk_tokens WHERE usuario_id = ?', [$u['id']]); n7q('DELETE FROM nk_usuarios WHERE id = ?', [$u['id']]); $ok = 'Cuenta de ' . $u['nombre'] . ' borrada.'; }
+    // pasar un paciente a otro kine del mismo grupo
+    if ($a === 'pasar' && ($g = $grupoMio((string)($_POST['code'] ?? '')))) {
+        $pid = (string)($_POST['pid'] ?? ''); $k = nkNorm((string)($_POST['k'] ?? ''), 20);
+        $pdo = n7db(); $pdo->beginTransaction(); $row = n7q('SELECT data FROM n7k_sync WHERE code = ? FOR UPDATE', [$g['code']])->fetch();
+        $ps = $row ? (json_decode($row['data'], true) ?: []) : []; $hecho = '';
+        foreach ($ps as &$p) if ((string)($p['id'] ?? '') === $pid && $k !== '') { $p['k'] = $k; $p['u'] = $t; $p['_s'] = $t; $hecho = (string)($p['ap'] ?? ''); } unset($p);
+        if ($hecho) { n7q('UPDATE n7k_sync SET data = ?, t = ? WHERE code = ?', [json_encode($ps, JSON_UNESCAPED_UNICODE), $t, $g['code']]); $ok = "{$hecho} pasó a {$k}."; }
+        $pdo->commit();
+    }
     if ($a === 'olvidar' && preg_match('/^[a-f0-9]{16}$/', (string)($_POST['dev'] ?? ''))) { n7q('DELETE FROM n7k_online2 WHERE dev = ?', [$_POST['dev']]); $ok = 'Dispositivo quitado de la lista.'; }
 }
-if ($_SERVER['REQUEST_METHOD'] === 'POST') { $_SESSION['nk_ok'] = $ok; header('Location: admin.php', true, 303); exit; }
+if ($_SERVER['REQUEST_METHOD'] === 'POST') { $_SESSION['nk_ok'] = $ok; $_SESSION['nk_link'] = $link; header('Location: admin.php', true, 303); exit; }
 if (!empty($_SESSION['nk_ok'])) { $ok = $_SESSION['nk_ok']; unset($_SESSION['nk_ok']); }
-// --- datos
-$dev = $q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 ORDER BY t DESC LIMIT 500');
-$est = fn($r) => (!$r['oculto'] && $r['t'] > $t - 32000) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');
-$grupos = $q('SELECT code, data, t FROM n7k_sync ORDER BY t DESC LIMIT 200');
-$gmeta = []; foreach ($q('SELECT code, nombre, miembros FROM n7k_grupos') as $r) $gmeta[$r['code']] = ['n' => $r['nombre'], 'm' => json_decode($r['miembros'], true) ?: []];
-$base = (n7https() ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.\-:]/', '', $_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/index.html';
-$inv = fn($c, $n) => $base . '#unir=' . $c . '&n=' . rawurlencode($n);
+if (!empty($_SESSION['nk_link'])) { $link = $_SESSION['nk_link']; unset($_SESSION['nk_link']); }
+// --- datos (solo lo de tu clínica; el superadmin elige clínica arriba)
+$gmeta = []; foreach ($q('SELECT code, nombre, miembros, clinica_id FROM n7k_grupos' . ($CL ? ' WHERE clinica_id = ' . (int)$CL : '')) as $r) $gmeta[$r['code']] = ['n' => $r['nombre'], 'm' => [], 'cl' => (int)$r['clinica_id']];
+$grupos = array_values(array_filter($q('SELECT code, data, t FROM n7k_sync ORDER BY t DESC LIMIT 500'), fn($g) => isset($gmeta[$g['code']]) || ($SUPER && !$CL)));
 $gh = []; foreach ($grupos as $g) $gh[substr(sha1('kinesa' . $g['code']), 0, 12)] = $g['code'];
+$dev = array_values(array_filter($q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 ORDER BY t DESC LIMIT 500'), fn($r) => isset($gh[$r['grupo']]) || ($SUPER && !$CL)));
+$est = fn($r) => (!$r['oculto'] && $r['t'] > $t - 32000) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');
+$usuarios = $q('SELECT * FROM nk_usuarios' . ($CL ? ' WHERE clinica_id = ' . (int)$CL : '') . ' ORDER BY rol, nombre');
+$inv = fn($c, $n) => $base;
 $avisos = $q('SELECT COUNT(*) n, MIN(cuando) prox FROM n7k_avisos'); $av = $avisos[0] ?? ['n' => 0, 'prox' => null];
 $hoy0 = (int)(strtotime(gmdate('Y-m-d', time() - 3 * 3600) . ' 00:00:00 UTC') * 1000) + 3 * 3600000;
 $tot = ['hoy' => 0, 'sala' => 0, 'sinevo' => 0, 'ter' => [], 'kine' => [], 'min' => []];
@@ -172,11 +229,23 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
 #qrO{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50}#qrO>div{background:#fff;border-radius:16px;padding:18px;text-align:center;max-width:320px}
 .fis{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.fi{border:1.5px solid #e1e9e8;border-radius:12px;padding:10px}.fi.on{border-color:#9fd6b4;background:#f4fbf6}.fi.aus{border-color:#f3c79b;background:#fffaf2}.fi.off{opacity:.7}
 .fh{display:flex;align-items:center;gap:6px}.fh b{font-size:15px}.fh .mut{margin-left:auto}.fp{font-size:13px;margin:3px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.fila3{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:center}.fg select,.inl select{border:2px solid #d4dfdf;border-radius:10px;padding:9px;font:inherit;font-size:14px;background:#fff}
+.inl{display:inline-flex;gap:4px;align-items:center;margin:1px}.inl input{border:1.5px solid #d4dfdf;border-radius:8px;padding:6px 8px;font:inherit}.acc2{white-space:nowrap}
+.clsel{margin-left:14px}.clsel select{border:0;border-radius:9px;padding:7px 10px;font:inherit;font-weight:700;background:#ffffff22;color:#fff}.clsel option{color:#17302f}
+.lnk{border:2px solid #9fd6b4;background:#f4fbf6}.lurl{background:#fff;border:1.5px dashed #9fd6b4;border-radius:9px;padding:9px;word-break:break-all;font-size:12.5px;-webkit-user-select:all;user-select:all}
 </style></head><body>
-<header><img src="logo.png" alt=""><h1>Kinesa · Superadmin</h1><div class="s">Superadmin · <a href="admin.php?salir=1" style="color:#fff">salir</a><br><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
-<nav class="tabs"><a href="#consultorio">🏥 Consultorio</a><a href="#resumen">📊 Resumen</a><a href="#fisios">📱 Fisios</a><a href="#grupos">🔗 Grupos</a></nav>
+<header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
+<?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700">🏢 <?= $h($clNom) ?></span><?php endif; ?>
+<div class="s"><?= $h($yo['nombre']) ?> · <a href="admin.php?salir=1" style="color:#fff">salir</a><br><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
+<nav class="tabs"><a href="#consultorio">🏥 Consultorio</a><a href="#resumen">📊 Resumen</a><a href="#kines">👩‍⚕️ Kines</a><a href="#grupos">🔗 Grupos</a><a href="#fisios">📱 Dispositivos</a><?php if ($SUPER): ?><a href="#clinicas">🏢 Clínicas</a><?php endif; ?></nav>
 <main>
 <?php if ($ok): ?><div class="ok"><?= $h($ok) ?></div><?php endif; ?>
+<?php if ($link): ?><section class="lnk"><h2>🔗 Link para <?= $h($link['n']) ?> <span class="mut">· usuario «<?= $h($link['u']) ?>»</span></h2>
+ <div class="mono lurl"><?= $h($link['url']) ?></div>
+ <div class="fila" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="sec" data-copy="<?= $h($link['url']) ?>">📋 Copiar link</button>
+ <a class="sec" target="_blank" rel="noopener" href="https://wa.me/?text=<?= rawurlencode('Hola ' . $link['n'] . '! Tu cuenta de Kinesa: abrí este link en el celu y creá tu contraseña (usuario: ' . $link['u'] . '). ' . $link['url']) ?>">WhatsApp</a>
+ <button type="button" class="sec" data-qr="<?= $h($link['url']) ?>">QR</button></div>
+ <p class="mut" style="margin-top:6px"><?= !empty($link['reset']) ? 'Con este link elige una contraseña nueva (la anterior deja de andar). ' : '' ?>Vale 7 días y sirve una sola vez. Guardalo ahora: no se vuelve a mostrar (si se pierde, generás otro).<?= !empty($link['adm']) ? ' Como es admin, después entra a ' . $h(preg_replace('#/index\.html$#', '/admin.php', $base)) . ' con su usuario.' : '' ?></p></section><?php endif; ?>
 <div class="tab" id="consultorio">
 <section><h2>👥 Fisios ahora <span class="mut" style="font-weight:600">· <?= count(array_filter($fis, fn($f) => $f['e'] === 'on')) ?> usando la app</span></h2>
 <div class="fis">
@@ -200,14 +269,15 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
 <?php endforeach; ?>
 </section>
 <section><h2>⏱ En sesión</h2>
-<table><tr><th>Paciente</th><th>Fisio</th><th>Lugar</th><th>Terapias</th><th>Llegó</th><th>En sesión</th></tr>
+<table><tr><th>Paciente</th><th>Fisio</th><th>Lugar</th><th>Terapias</th><th>Llegó</th><th>En sesión</th><th>Pasar a</th></tr>
 <?php foreach ($sala as $p): ?>
 <tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= !empty($p['lug']) ? $h($nomL($p['lug'])) : '<span class="mut">—</span>' ?></td>
 <td><?php $hay = 0; foreach ($p['ter'] ?? [] as $x): if (!empty($x['saq'])) { echo '<span class="chip" style="opacity:.5;text-decoration:line-through">' . $h($x['n'] ?? '') . '</span>'; continue; } $hay = 1;
  if (!empty($x['min'])): ?><span class="chip cd" data-fin="<?= (int)$x['ini'] + (int)round((float)$x['min'] * 60000) ?>" data-tot="<?= (int)round((float)$x['min'] * 60000) ?>"><?= $h($x['n'] ?? '') ?> <b>…</b></span><?php else: ?><span class="chip"><?= $h($x['n'] ?? '') ?></span><?php endif; endforeach;
  if (!$hay) echo '<span class="mut">Esperando… 💤</span>'; ?></td>
-<td><?= $h(gmdate('H:i', (int)((int)($p['lleg'] ?? 0) / 1000) - 3 * 3600)) ?></td><td><b class="ses" data-t="<?= (int)($p['lleg'] ?? 0) ?>">…</b></td></tr>
-<?php endforeach; if (!$sala): ?><tr><td colspan="6" class="mut">No hay pacientes en sesión ahora.</td></tr><?php endif; ?></table></section>
+<td><?= $h(gmdate('H:i', (int)((int)($p['lleg'] ?? 0) / 1000) - 3 * 3600)) ?></td><td><b class="ses" data-t="<?= (int)($p['lleg'] ?? 0) ?>">…</b></td>
+<td><?php $otros = array_filter($usuarios, fn($u) => $u['grupo'] === ($p['_g'] ?? '') && $u['activo'] && $u['nombre'] !== ($p['k'] ?? '')); if ($otros): ?><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="pasar"><input type="hidden" name="code" value="<?= $h($p['_g']) ?>"><input type="hidden" name="pid" value="<?= $h((string)$p['id']) ?>"><select name="k" onchange="if(this.value&&confirm('¿Pasar a <?= $h($p['ap'] ?? '') ?> a '+this.value+'?'))this.form.submit();else this.value=''"><option value="">→</option><?php foreach ($otros as $u): ?><option><?= $h($u['nombre']) ?></option><?php endforeach; ?></select></form><?php endif; ?></td></tr>
+<?php endforeach; if (!$sala): ?><tr><td colspan="7" class="mut">No hay pacientes en sesión ahora.</td></tr><?php endif; ?></table></section>
 <section><h2>📝 SIN EVOLUCIONAR <span class="mut" style="font-weight:600">· <?= count($pend) ?></span></h2>
 <table><tr><th>Paciente</th><th>Fisio</th><th>Horario</th><th>Terapias</th></tr>
 <?php foreach ($pend as $p): ?><tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= $h($fecha((int)$p['lleg'])) ?>–<?= $h(gmdate('H:i', (int)((int)$p['sal'] / 1000) - 3 * 3600)) ?></td>
@@ -251,40 +321,77 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
 <?php endforeach; if (!$dev): ?><tr><td colspan="5" class="mut">Nadie abrió la app todavía.</td></tr><?php endif; ?></table></section>
 </div>
 <div class="tab" id="grupos">
-<section><h2>＋ Crear grupo</h2>
-<form method="post" class="fg"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="crear_grupo">
- <input name="nombre" placeholder="Nombre del grupo (ej: Clínica Reina Fabiola)" maxlength="60" required>
- <textarea name="miembros" rows="2" placeholder="Fisios, separados por coma (ej: JOACO, MAURO, SOFI)"></textarea>
+<section><h2>＋ Crear grupo o turno</h2>
+<form method="post" class="fg fila3"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="crear_grupo">
+ <input name="nombre" placeholder="Nombre (ej: Turno mañana)" maxlength="60" required>
+ <?php if ($SUPER && !$CL): ?><select name="clinica" required><option value="">Clínica…</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"><?= $h($c['nombre']) ?></option><?php endforeach; ?></select><?php endif; ?>
  <button class="prim">Crear grupo</button></form>
-<p class="mut" style="margin-top:8px">Cada fisio recibe un link: lo abre en el celu y queda unido al grupo con su nombre, sin escribir códigos.</p></section>
-<?php foreach ($gdet as $d): $gm = $gmeta[$d['code']] ?? null; $miem = $gm['m'] ?? array_keys(array_filter($d['kines'], fn($k) => $k !== '—', ARRAY_FILTER_USE_KEY)); ?>
-<section class="gcard"><h2>🏥 <?= $h($gm['n'] ?? 'Grupo sin nombre') ?> <span class="chip mono"><?= $h(substr($d['code'], 0, 5) . '-' . substr($d['code'], 5)) ?></span></h2>
- <div class="mut" style="margin:-4px 0 8px">Invitaciones: mandá el link o mostrá el QR. Cada link ya trae el nombre del fisio.</div>
+<p class="mut" style="margin-top:8px">Los kines de un mismo grupo ven los pacientes y los boxes de los demás. A cada kine lo sumás a un grupo desde la solapa <b>Kines</b>.</p></section>
+<?php foreach ($gdet as $d): $gm = $gmeta[$d['code']] ?? null; $ks = array_values(array_filter($usuarios, fn($u) => $u['grupo'] === $d['code']));
+ $gHash = substr(sha1('kinesa' . $d['code']), 0, 12); $enG = [];
+ foreach ($dev as $r) if ($r['grupo'] === $gHash) { $kk = mb_strtoupper($r['nombre']); $e = $est($r); $rk = ['on' => 3, 'aus' => 2, 'off' => 1][$e]; if (!isset($enG[$kk]) || $rk > $enG[$kk]['r']) $enG[$kk] = ['e' => $e, 'r' => $rk, 't' => (int)$r['t']]; } ?>
+<section class="gcard"><h2>🏥 <?= $h($gm['n'] ?? 'Grupo sin nombre') ?><?php if ($SUPER && !$CL && $gm && isset($clinicas[$gm['cl']])): ?> <span class="mut">· <?= $h($clinicas[$gm['cl']]['nombre']) ?></span><?php endif; ?></h2>
  <div class="invs">
- <?php $gHash = substr(sha1('kinesa' . $d['code']), 0, 12); $enG = [];
- foreach ($dev as $r) if ($r['grupo'] === $gHash) { $kk = mb_strtoupper($r['nombre']); $e = $est($r); $rk = ['on' => 3, 'aus' => 2, 'off' => 1][$e]; if (!isset($enG[$kk]) || $rk > $enG[$kk]['r']) $enG[$kk] = ['e' => $e, 'r' => $rk, 't' => (int)$r['t']]; }
- foreach ($miem as $m): $url = $inv($d['code'], $m); $np = $d['kines'][$m] ?? 0; $eg = $enG[mb_strtoupper($m)] ?? null; $act = $eg || $np; ?>
-  <div class="inv"><b><?= $act ? '✅' : '✉️' ?> <?= $h($m) ?></b><small class="mut"><?php if ($eg): ?><span class="d <?= $eg['e'] ?>"></span><?= ['on' => 'usando la app', 'aus' => 'ausente', 'off' => 'desconectado'][$eg['e']] ?><?= $eg['e'] !== 'on' ? ' · ' . $h($hace($eg['t'])) : '' ?> · <?php elseif ($act): ?>entró · <?php endif; ?><?= $act ? $np . ' paciente' . ($np === 1 ? '' : 's') : 'todavía no entró' ?></small>
-   <div class="fila"><button type="button" class="sec" data-copy="<?= $h($url) ?>">📋 Copiar link</button><a class="sec" href="https://wa.me/?text=<?= rawurlencode('Unite a Kinesa (' . ($gm['n'] ?? 'grupo') . '): ' . $url) ?>" target="_blank" rel="noopener">WhatsApp</a><button type="button" class="sec" data-qr="<?= $h($url) ?>">QR</button></div></div>
- <?php endforeach; if (!$miem): ?><div class="mut">Todavía no anotaste fisios en este grupo.</div><?php endif; ?>
+ <?php foreach ($ks as $u): $eg = $enG[$u['nombre']] ?? null; $np = $d['kines'][$u['nombre']] ?? 0; ?>
+  <div class="inv"><b><?= $u['rol'] === 'admin' ? '🛡' : '👤' ?> <?= $h($u['nombre']) ?></b><small class="mut"><?php if (!$u['activo']): ?>⛔ desactivado<?php elseif (!$u['pass_hash']): ?>✉️ todavía no creó su contraseña<?php elseif ($eg): ?><span class="d <?= $eg['e'] ?>"></span><?= ['on' => 'usando la app', 'aus' => 'ausente', 'off' => 'desconectado'][$eg['e']] ?><?= $eg['e'] !== 'on' ? ' · ' . $h($hace($eg['t'])) : '' ?><?php else: ?>no abrió la app todavía<?php endif; ?> · <?= $np ?> paciente<?= $np === 1 ? '' : 's' ?></small></div>
+ <?php endforeach; if (!$ks): ?><div class="mut">Sin kines todavía. Sumalos desde la solapa Kines.</div><?php endif; ?>
  </div>
- <details><summary>Ver pacientes (<?= count($d['ps']) ?>)</summary>
-<table style="margin-top:6px"><tr><th>Paciente</th><th>Fisio</th><th>Llegó</th><th>Salió</th><th>Lugar</th><th>Terapias</th><th>Estado</th></tr>
-<?php foreach (array_slice($d['ps'], 0, 150) as $p): ?>
-<tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><?= $h($p['k'] ?? '—') ?></td><td><?= $h($fecha((int)($p['lleg'] ?? 0))) ?></td><td><?= !empty($p['sal']) ? $h($fecha((int)$p['sal'])) : '…' ?></td><td><?= $h($p['lug'] ?? '') ?></td>
-<td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip"' . (!empty($x['saq']) ? ' style="opacity:.55;text-decoration:line-through"' : '') . '>' . $h($x['n'] ?? '') . (!empty($x['min']) ? ' ' . round((float)$x['min']) . "'" : '') . '</span>'; ?></td>
-<td><?= !empty($p['evo']) ? '✅ evolucionado' : (!empty($p['sal']) ? '📝 sin evolucionar' : '🟢 en sesión') ?></td></tr>
-<?php endforeach; ?></table></details>
- <details style="margin-top:8px"><summary>✏️ Editar nombre y fisios</summary>
- <form method="post" class="fg" style="margin-top:6px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="miembros"><input type="hidden" name="code" value="<?= $h($d['code']) ?>">
-  <input name="nombre" value="<?= $h($gm['n'] ?? '') ?>" placeholder="Nombre del grupo" maxlength="60"><textarea name="miembros" rows="2"><?= $h(implode(', ', $miem)) ?></textarea><button class="prim">Guardar</button></form></details>
+ <details style="margin-top:8px"><summary>Ver pacientes (<?= count($d['ps']) ?>)</summary>
+ <table style="margin-top:6px"><tr><th>Paciente</th><th>Fisio</th><th>Llegó</th><th>Salió</th><th>Lugar</th><th>Terapias</th><th>Estado</th></tr>
+ <?php foreach (array_slice($d['ps'], 0, 150) as $p): ?>
+ <tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><?= $h($p['k'] ?? '—') ?></td><td><?= $h($fecha((int)($p['lleg'] ?? 0))) ?></td><td><?= !empty($p['sal']) ? $h($fecha((int)$p['sal'])) : '…' ?></td><td><?= $h($p['lug'] ?? '') ?></td>
+ <td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip"' . (!empty($x['saq']) ? ' style="opacity:.55;text-decoration:line-through"' : '') . '>' . $h($x['n'] ?? '') . '</span>'; ?></td>
+ <td><?= !empty($p['evo']) ? '✅ evolucionado' : (!empty($p['sal']) ? '📝 sin evolucionar' : '🟢 en sesión') ?></td></tr>
+ <?php endforeach; ?></table></details>
+ <details style="margin-top:8px"><summary>✏️ Cambiar nombre</summary>
+ <form method="post" class="fg fila3" style="margin-top:6px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="renombrar_grupo"><input type="hidden" name="code" value="<?= $h($d['code']) ?>">
+  <input name="nombre" value="<?= $h($gm['n'] ?? '') ?>" maxlength="60"><button class="prim">Guardar</button></form></details>
  <div class="gpie"><span class="mut"><?= $d['n'] ?> pacientes · <?= $d['hoy'] ?> hoy · <?= $d['sala'] ?> en sesión · <?= $d['sinevo'] ?> sin evolucionar · último cambio <?= $h($hace($d['t'])) ?></span>
- <form method="post" onsubmit="return confirm('¿Borrar el grupo «<?= $h($gm['n'] ?? 'sin nombre') ?>»? Los celus dejan de sincronizar (sus datos locales quedan).')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_grupo"><input type="hidden" name="code" value="<?= $h($d['code']) ?>"><button>🗑 Borrar grupo</button></form></div>
+ <form method="post" onsubmit="return confirm('¿Borrar el grupo «<?= $h($gm['n'] ?? 'sin nombre') ?>»? Sus kines quedan sin grupo.')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_grupo"><input type="hidden" name="code" value="<?= $h($d['code']) ?>"><button>🗑 Borrar grupo</button></form></div>
 </section>
-<?php endforeach; ?>
-
-<p class="mut" style="text-align:center">Los celus que no están sincronizados guardan sus pacientes solo en el celu: acá se ven como dispositivos, pero sus pacientes no.</p>
+<?php endforeach; if (!$gdet): ?><section class="mut">Todavía no hay grupos.</section><?php endif; ?>
 </div>
+<div class="tab" id="kines">
+<section><h2>＋ Nueva cuenta</h2>
+<form method="post" class="fg fila3"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="crear_kine">
+ <input name="nombre" placeholder="Nombre en la app (ej: JOACO)" maxlength="20" required>
+ <input name="usuario" placeholder="Usuario para entrar (ej: joaco)" maxlength="30" autocapitalize="none">
+ <?php if ($SUPER && !$CL): ?><select name="clinica" required><option value="">Clínica…</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"><?= $h($c['nombre']) ?></option><?php endforeach; ?></select><?php endif; ?>
+ <select name="grupo"><option value="">Sin grupo</option><?php foreach ($gmeta as $c => $gm): ?><option value="<?= $h($c) ?>"><?= $h($gm['n']) ?></option><?php endforeach; ?></select>
+ <select name="rol"><option value="kine">Kine</option><option value="admin">Admin de la clínica</option></select>
+ <button class="prim">Crear y generar link</button></form>
+<p class="mut" style="margin-top:8px">Se genera un link: el kine lo abre en su celu, crea su contraseña y ya entra con su usuario desde cualquier celu. El link vale 7 días.</p></section>
+<section><h2>👩‍⚕️ Cuentas <span class="mut" style="font-weight:600">· <?= count($usuarios) ?></span></h2>
+<table><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Grupo</th><th>Estado</th><th></th></tr>
+<?php foreach ($usuarios as $u): $esYo = $ADM && (int)$u['id'] === (int)$ADM['id']; ?>
+<tr><td><b><?= $h($u['nombre']) ?></b><?= $SUPER && !$CL && isset($clinicas[(int)$u['clinica_id']]) ? '<div class="mut">' . $h($clinicas[(int)$u['clinica_id']]['nombre']) . '</div>' : '' ?></td><td class="mono"><?= $h($u['usuario']) ?></td><td><?= $u['rol'] === 'admin' ? '🛡 Admin' : 'Kine' ?></td>
+<td><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="grupo_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
+ <select name="grupo" onchange="this.form.submit()"><option value="">Sin grupo</option><?php foreach ($gmeta as $c => $gm) if (!$SUPER || $CL || $gm['cl'] === (int)$u['clinica_id']): ?><option value="<?= $h($c) ?>"<?= $u['grupo'] === $c ? ' selected' : '' ?>><?= $h($gm['n']) ?></option><?php endif; ?></select></form></td>
+<td class="mut"><?= !$u['activo'] ? '⛔ desactivado' : (!$u['pass_hash'] ? '✉️ falta crear contraseña' : ($u['ultimo'] ? 'entró ' . $h($hace((int)$u['ultimo'])) : 'nunca entró')) ?></td>
+<td class="acc2">
+ <form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="link_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="sec"><?= $u['pass_hash'] ? '🔑 Nueva contraseña' : '🔗 Link de activación' ?></button></form>
+ <?php if (!$esYo): ?><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="activo_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="on" value="<?= $u['activo'] ? 0 : 1 ?>"><button class="sec"><?= $u['activo'] ? '⛔ Desactivar' : '✅ Activar' ?></button></form>
+ <form method="post" class="inl" onsubmit="return confirm('¿Borrar la cuenta de <?= $h($u['nombre']) ?>?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button>🗑</button></form><?php endif; ?>
+</td></tr>
+<?php endforeach; if (!$usuarios): ?><tr><td colspan="6" class="mut">Todavía no hay cuentas.</td></tr><?php endif; ?></table></section>
+</div>
+<?php if ($SUPER): ?>
+<div class="tab" id="clinicas">
+<section><h2>＋ Nueva clínica</h2>
+<form method="post" class="fg fila3"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="crear_clinica">
+ <input name="nombre" placeholder="Nombre de la clínica (ej: Clínica Reina Fabiola)" maxlength="80" required>
+ <input name="admin" placeholder="Admin: nombre en la app (opcional)" maxlength="20"><input name="usuario" placeholder="Admin: usuario (opcional)" maxlength="30" autocapitalize="none">
+ <button class="prim">Crear clínica</button></form></section>
+<section><h2>🏢 Clínicas</h2>
+<table><tr><th>Clínica</th><th>Grupos</th><th>Cuentas</th><th></th></tr>
+<?php foreach ($clinicas as $c): $cid = (int)$c['id']; $ng = (int)($q('SELECT COUNT(*) n FROM n7k_grupos WHERE clinica_id = ' . $cid)[0]['n'] ?? 0); $nu = (int)($q('SELECT COUNT(*) n FROM nk_usuarios WHERE clinica_id = ' . $cid)[0]['n'] ?? 0); ?>
+<tr><td><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="renombrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><input name="nombre" value="<?= $h($c['nombre']) ?>" maxlength="80" style="font-weight:700"> <button class="sec">Guardar</button></form></td>
+<td><?= $ng ?></td><td><?= $nu ?></td>
+<td class="acc2"><a class="sec" href="admin.php?cl=<?= $cid ?>#consultorio">Ver</a>
+ <form method="post" class="inl" onsubmit="return confirm('¿Borrar «<?= $h($c['nombre']) ?>» con TODOS sus grupos y cuentas?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><button>🗑</button></form></td></tr>
+<?php endforeach; if (!$clinicas): ?><tr><td colspan="4" class="mut">Creá la primera clínica.</td></tr><?php endif; ?></table></section>
+</div>
+<?php endif; ?>
 </main>
 <div id="qrO" onclick="this.style.display='none'"><div><div id="qrC"></div><p class="mut" id="qrT" style="margin-top:8px;word-break:break-all"></p><p style="margin-top:8px;font-weight:700">Escaneá con la cámara del celu · tocá para cerrar</p></div></div>
 <script src="qr.js"></script>

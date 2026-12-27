@@ -20,7 +20,7 @@ function n7db(): PDO {
 function n7q(string $sql, array $p = []): PDOStatement { $st = n7db()->prepare($sql); $st->execute($p); return $st; }
 // Tablas de Kinesa (se crean solas la primera vez)
 function nkInstalar(PDO $pdo): void {
-    $marca = sys_get_temp_dir() . '/kinesa-tablas-' . md5(DB_NAME . DB_HOST) . '-v1';
+    $marca = sys_get_temp_dir() . '/kinesa-tablas-' . md5(DB_NAME . DB_HOST) . '-v2';
     if (is_file($marca)) return;
     $o = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
     foreach ([
@@ -29,7 +29,11 @@ function nkInstalar(PDO $pdo): void {
         "CREATE TABLE IF NOT EXISTS n7k_grupos (code CHAR(10) PRIMARY KEY, nombre VARCHAR(60) NOT NULL, miembros TEXT NOT NULL, creado BIGINT NOT NULL) $o",
         "CREATE TABLE IF NOT EXISTS n7k_online2 (dev CHAR(16) PRIMARY KEY, nombre VARCHAR(20) NOT NULL, grupo CHAR(12) NOT NULL DEFAULT '', t BIGINT NOT NULL, oculto TINYINT NOT NULL DEFAULT 0, KEY (t)) $o",
         "CREATE TABLE IF NOT EXISTS n7k_avisos (id BIGINT AUTO_INCREMENT PRIMARY KEY, ep_hash CHAR(40) NOT NULL, endpoint VARCHAR(700) NOT NULL, p256dh VARCHAR(200) NOT NULL, auth VARCHAR(60) NOT NULL, tag VARCHAR(60) NOT NULL, cuando BIGINT NOT NULL, titulo VARCHAR(120) NOT NULL, texto VARCHAR(300) NOT NULL, KEY (cuando), KEY (ep_hash)) $o",
+        "CREATE TABLE IF NOT EXISTS nk_clinicas (id INT AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(80) NOT NULL, creado BIGINT NOT NULL) $o",
+        "CREATE TABLE IF NOT EXISTS nk_usuarios (id INT AUTO_INCREMENT PRIMARY KEY, clinica_id INT NOT NULL, usuario VARCHAR(30) NOT NULL UNIQUE, nombre VARCHAR(20) NOT NULL, rol VARCHAR(10) NOT NULL DEFAULT 'kine', grupo CHAR(10) NULL, pass_hash VARCHAR(255) NULL, activo TINYINT NOT NULL DEFAULT 1, inv_hash CHAR(64) NULL, inv_exp BIGINT NULL, creado BIGINT NOT NULL, ultimo BIGINT NULL, KEY (clinica_id)) $o",
+        "CREATE TABLE IF NOT EXISTS nk_tokens (hash CHAR(64) PRIMARY KEY, usuario_id INT NOT NULL, creado BIGINT NOT NULL, ultimo BIGINT NOT NULL, KEY (usuario_id)) $o",
     ] as $sql) $pdo->exec($sql);
+    try { $pdo->exec("ALTER TABLE n7k_grupos ADD COLUMN clinica_id INT NULL"); } catch (Throwable $e) {}
     @touch($marca);
 }
 function n7sesion(): void {
@@ -83,3 +87,29 @@ function n7webpush(array $sub, string $payload): int {
     return $c;
 }
 // Encolar un aviso: quien = 'staff' (admins y moderadores), 'todos', o un SteamID (ese jugador). Lo manda cron.php.
+
+// ---------- cuentas (superadmin aparte; acá: admins de clínica y kines) ----------
+function nkAhora(): int { return (int)(microtime(true) * 1000); }
+function nkNorm(string $s, int $max): string { return mb_strtoupper(mb_substr(trim(preg_replace('/\s+/', ' ', $s)), 0, $max)); }
+function nkUsuarioSlug(string $s): string { $s = strtolower(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s) ?: $s); return substr(preg_replace('/[^a-z0-9._-]/', '', $s), 0, 30); }
+// token de la app: va en el encabezado X-Kinesa-Token; en la base solo queda su hash
+function nkTokenNuevo(int $uid): string { $tok = bin2hex(random_bytes(32)); n7q('INSERT INTO nk_tokens (hash, usuario_id, creado, ultimo) VALUES (?, ?, ?, ?)', [hash('sha256', $tok), $uid, nkAhora(), nkAhora()]); n7q('UPDATE nk_usuarios SET ultimo = ? WHERE id = ?', [nkAhora(), $uid]); return $tok; }
+function nkYo(bool $obligatorio = true): ?array {
+    $tok = (string)($_SERVER['HTTP_X_KINESA_TOKEN'] ?? '');
+    $u = null;
+    if (strlen($tok) === 64) {
+        $u = n7q('SELECT u.*, k.ultimo AS tok_ultimo FROM nk_tokens k JOIN nk_usuarios u ON u.id = k.usuario_id WHERE k.hash = ?', [hash('sha256', $tok)])->fetch() ?: null;
+        if ($u && !$u['activo']) $u = null;
+        if ($u && (int)$u['tok_ultimo'] < nkAhora() - 60000) { n7q('UPDATE nk_tokens SET ultimo = ? WHERE hash = ?', [nkAhora(), hash('sha256', $tok)]); n7q('UPDATE nk_usuarios SET ultimo = ? WHERE id = ?', [nkAhora(), $u['id']]); }
+    }
+    if (!$u && $obligatorio) n7json(401, ['error' => 'Tu sesión se cerró. Volvé a entrar.', 'salir' => true]);
+    return $u;
+}
+function nkYoPublico(array $u): array {
+    $cl = n7q('SELECT id, nombre FROM nk_clinicas WHERE id = ?', [$u['clinica_id']])->fetch() ?: null;
+    $g = $u['grupo'] ? (n7q('SELECT code, nombre FROM n7k_grupos WHERE code = ?', [$u['grupo']])->fetch() ?: null) : null;
+    return ['usuario' => $u['usuario'], 'nombre' => $u['nombre'], 'rol' => $u['rol'], 'clinica' => $cl ? ['id' => (int)$cl['id'], 'nombre' => $cl['nombre']] : null, 'grupo' => $g ? ['code' => $g['code'], 'nombre' => $g['nombre']] : null];
+}
+// link para activar la cuenta o resetear la contraseña (vale 7 días, una sola vez)
+function nkInvitar(int $uid): string { $tok = bin2hex(random_bytes(16)); n7q('UPDATE nk_usuarios SET inv_hash = ?, inv_exp = ? WHERE id = ?', [hash('sha256', $tok), nkAhora() + 7 * 86400000, $uid]); return $tok; }
+function nkFallos(string $que): array { $f = sys_get_temp_dir() . '/nk-' . $que . '-' . md5($_SERVER['REMOTE_ADDR'] ?? ''); $l = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; return [$f, array_values(array_filter($l, fn($x) => $x > time() - 900))]; }
