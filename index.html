@@ -514,7 +514,7 @@ let dRec=null,dModo=null,dRes=null,dPac=null;
 function dicPrev(){const r=dRes;if(!r){$('dPrev').innerHTML='';$('dOk').disabled=true;return}
  const ya=dPac&&dPac.ter.some(t=>!t.saq);
  let h='';if(dModo==='ing'){h+=`<label class="l">Apellido</label><input class="in" id="dAp" value="${esc(r.ap)}" autocomplete="off" data-lpignore="true" data-1p-ignore>`;
-  const ded=!r.lug&&r.ters.length&&lugDeTer(r.ters[0].n);h+=`<div class="dfila"><span>Lugar</span><b>${ded?esc(nomL(ded))+' <em class="dded">por '+esc(r.ters[0].n)+'</em>':r.lug?esc(nomL(r.lug))+(ocupado(r.lug)?' <em class="docu">ocupado · queda sin lugar</em>':''):'<span class="mut">sin lugar (lo elegís después)</span>'}</b></div>`}
+  if(!r.lug&&selL&&dModo==='ing'){r.lug=selL;r.lugSel=1}const ded=!r.lug&&r.ters.length&&lugDeTer(r.ters[0].n);h+=`<div class="dfila"><span>Lugar</span><b>${ded?esc(nomL(ded))+' <em class="dded">por '+esc(r.ters[0].n)+'</em>':r.lug&&r.lugSel?esc(nomL(r.lug))+' <em class="dded">el que elegiste</em>':r.lug?esc(nomL(r.lug))+(ocupado(r.lug)?' <em class="docu">ocupado · queda sin lugar</em>':''):'<span class="mut">sin lugar (lo elegís después)</span>'}</b></div>`}
  h+=r.ters.length?'<div class="dters">'+r.ters.map((x,i)=>`<div class="dter${i===0&&!ya?' ya':''}"><em>${i+1}</em>${ico(x.n)} <b>${esc(x.n)}</b>${x.min?` <span>${x.min}'</span>`:''}<small>${i===0&&!ya?'arranca ya':'sigue'}</small></div>`).join('')+'</div>':'<div class="mut" style="margin:8px 2px">No escuché ninguna terapia (podés agregarlas después).</div>';
  $('dPrev').innerHTML=h;const a=$('dAp');const ok=()=>{$('dOk').disabled=dModo==='ing'?!(a&&a.value.trim()):!r.ters.length};if(a)a.oninput=ok;ok()}
 // escucha con pausas: sigue escuchando hasta que tocás «Listo» o te quedás callado unos segundos
@@ -539,9 +539,9 @@ if(SRec){$('bDic').hidden=false;$('bDicH').hidden=false}
 $('bDic').onclick=()=>dicAbrir('ing');$('bDicH').onclick=()=>dicAbrir('hoja',hP);$('dMic').onclick=()=>{if($('dicO').classList.contains('esc'))dicTerminar();else dicEscuchar()};
 $('dCanc').onclick=dicCerrar;$('dListo').onclick=()=>dicTerminar();$('dicO').onclick=e=>{if(e.target.id==='dicO')dicCerrar()};
 $('dOk').onclick=()=>{const r=dRes;if(!r)return;let p=dPac;
- if(dModo==='ing'){const ap=($('dAp').value||'').trim().toUpperCase();if(!ap)return;p={id:ahora()*100+Math.floor(Math.random()*100),k:KINE||undefined,ap,lug:r.lug&&!ocupado(r.lug)?r.lug:null,lleg:ahora(),sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)]}
+ if(dModo==='ing'){const ap=($('dAp').value||'').trim().toUpperCase();if(!ap)return;p={id:ahora()*100+Math.floor(Math.random()*100),k:KINE||undefined,ap,lug:r.lug&&(!ocupado(r.lug)||esComp(r.lug))?r.lug:null,lleg:ahora(),sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)]}
  if(!p)return;const ya=p.ter.some(t=>!t.saq);r.ters.forEach((x,i)=>{if(i===0&&!ya)empezarSig(p,x);else(p.sig=p.sig||[]).push({n:x.n,min:x.min})});
- guardar();dicCerrar();ir('ahora');toast('✓ '+p.ap+(r.ters.length?' · '+r.ters.map(x=>x.n).join(' → '):''));if(dModo==='ing')pedirNotif();render()};
+ selL=null;guardar();dicCerrar();ir('ahora');toast('✓ '+p.ap+(r.ters.length?' · '+r.ters.map(x=>x.n).join(' → '):''));if(dModo==='ing')pedirNotif();render()};
 function pedirNotif(){if(NAT)return;try{if(!SUB||('Notification'in window&&Notification.permission==='default'))activarAvisos(false)}catch(e){}}
 // ---- hoja de terapias
 let hP=null,hT=null,hM=null;
@@ -746,7 +746,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='94';
+const KVER='95';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
