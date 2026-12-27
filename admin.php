@@ -50,7 +50,7 @@ if (empty($_SESSION['nk_admin']) && empty($_SESSION['nk_uid']) && $_SERVER['REQU
 $ADM = !empty($_SESSION['nk_uid']) ? (n7q("SELECT * FROM nk_usuarios WHERE id = ? AND rol = 'admin' AND activo = 1", [$_SESSION['nk_uid']])->fetch() ?: null) : null;
 if (!empty($_SESSION['nk_uid']) && !$ADM) unset($_SESSION['nk_uid']);
 if (empty($_SESSION['nk_admin']) && !$ADM) {
-    $nuevo = !$guardada; ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Superadmin</title><link rel="icon" href="icon-192.png">
+    $nuevo = !$guardada; ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Administración</title><link rel="icon" href="icon-192.png">
 <style>*{box-sizing:border-box;margin:0}body{font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#125b50;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
 form{background:#f3f6f6;border-radius:18px;padding:22px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px #0005}img{width:64px;align-self:center;background:#125b50;border-radius:14px;padding:6px}
 h1{font-size:19px;text-align:center;color:#17302f}p{font-size:13px;color:#6b8584;text-align:center}label{font-size:12px;font-weight:700;color:#6b8584;text-transform:uppercase}
@@ -198,7 +198,7 @@ $nomL = fn($l) => $l === 'Gym' || $l === 'Magneto' ? $l : ($l[0] === 'B' ? 'Box 
 $prom = $tot['min'] ? round(array_sum($tot['min']) / count($tot['min'])) : '–';
 $on = count(array_filter($dev, fn($r) => $est($r) === 'on')); $aus = count(array_filter($dev, fn($r) => $est($r) === 'aus'));
 $csrf = n7csrf(); $mask = fn($c) => substr($c, 0, 3) . '··-··' . substr($c, -2);
-?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Superadmin</title>
+?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Administración</title>
 <link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef3f2;color:#17302f}
