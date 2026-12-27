@@ -222,6 +222,14 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .dded{font-style:normal;font-size:11px;color:#6b8584;font-weight:700;margin-left:4px}
 .grande.sigg{background:#2b4c7e}.grande.sigg:disabled{opacity:.45}.btn.alavez{font-weight:800;color:var(--v)}.btn.alavez:disabled{opacity:.45}
 .lu.lueqs{background:none;padding:0}.ltb .lt{transition:transform .1s}.ltb:active .lt{transform:scale(.94)}
+#accO{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:18}#accO.on{display:flex}
+#accO .h{background:var(--f);width:100%;border-radius:18px 18px 0 0;padding:14px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:90dvh;overflow-y:auto;animation:subeH .22s ease-out}
+#accL .card{box-shadow:0 2px 12px #0002}
+.cc[data-l]{cursor:pointer;transition:transform .1s}.cc[data-l]:active{transform:scale(.95)}.cc small[data-pid]{cursor:pointer}
+@media(min-width:700px){#accO{justify-content:center;align-items:center}#accO .h{width:min(520px,94vw);border-radius:18px}}
+.cc.vto{background:#fdeeec!important;border-color:#d64533!important;box-shadow:0 0 0 1.5px #d6453355}.cc.vto small{color:#a8281a}
+.ilug{background:#e3f4ee;color:#0f5a4c;border-radius:10px;padding:8px 11px;font-size:13.5px;font-weight:700}.ilug .ki{width:16px;height:16px;vertical-align:-3px}
+.sinl{display:flex;flex-wrap:wrap;gap:6px}.sinl button{border:1.5px solid #d4dfdf;background:#fff;border-radius:10px;padding:7px 11px;font-weight:800;font-size:13px;color:var(--t)}.sinl small{color:var(--g);font-weight:700}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -254,11 +262,13 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
  <div id="dPrev"></div>
  <div class="fila"><button class="btn" style="flex:1;padding:13px" id="dCanc">Cancelar</button><button class="grande" style="flex:2;margin:0" id="dOk" disabled>✓ Confirmar</button></div>
 </div></div>
+<div id="accO"><div class="h"><div id="accL"></div><button class="btn" id="accX" style="padding:12px">Cerrar</button></div></div>
 <div id="ingO"><div class="h" id="t-ing">
   <h2 style="font-size:17px">Nuevo paciente</h2>
   <label class="l">Apellido</label>
   <div class="fila"><input class="in" id="iAp" name="kinesa-apellido-paciente" type="search" inputmode="text" placeholder="Ej: GÓMEZ" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" enterkeyhint="done"><input class="in" type="time" id="iHo"></div>
   <button class="dicb" id="bDic" hidden><span class="mi"><svg class="ki"><use href="img/iconos.svg#mic"/></svg></span><span><b>Dictar</b><small>«Gómez, box 3, onda corta 10, después TENS 15 y gym»</small></span></button>
+  <div id="iLugSel" class="ilug" hidden></div>
   <div class="frec" id="frec"></div>
   <div id="paraW" style="display:none"><label class="l">Para</label><div class="kt" id="para" style="margin-top:4px"></div></div>
   <div id="secLug" style="display:contents"><label class="l">Lugar</label>
@@ -416,10 +426,10 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 let AC;function beep(){try{AC=AC||new AudioContext();const t=AC.currentTime;for(let i=0;i<3;i++){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.0001,t+i*.35);g.gain.exponentialRampToValueAtTime(.4,t+i*.35+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.35+.28);o.start(t+i*.35);o.stop(t+i*.35+.3)}}catch(e){}navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}
 function avisar(p,t){beep();try{if(!SUB&&'Notification'in window&&Notification.permission==='granted'&&document.hidden)navigator.serviceWorker.ready.then(r=>r.showNotification('⏰ Tiempo: '+t.n,{body:p.ap,icon:'icon-192.png',tag:'k'+p.id+'-'+t.ini,vibrate:[400,150,400]}))}catch(e){}}
 // ---- pestañas
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>b.dataset.t==='ing'?abrirIng():ir(b.dataset.t));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>b.dataset.t==='ing'?(selL=null,abrirIng()):ir(b.dataset.t));
 const tabOn=t=>t==='ing'?$('ingO').classList.contains('on'):$('t-'+t).classList.contains('on');
 function ir(t){if(t==='ing')return abrirIng();document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));render()}
-function abrirIng(){PARA='';$('iHo').value=hm(ahora());armarIng();chk();$('ingO').classList.add('on');setTimeout(()=>$('iAp').focus(),60)}
+function abrirIng(){PARA='';{const e=$('iLugSel');const vis=$('secLug')&&getComputedStyle($('secLug')).display!=='none';e.hidden=!(selL&&!vis);if(selL)e.innerHTML=IC(lugIco(selL))+' Lugar: <b>'+esc(nomL(selL))+'</b>'}$('iHo').value=hm(ahora());armarIng();chk();$('ingO').classList.add('on');setTimeout(()=>$('iAp').focus(),60)}
 function cerrarIng(){$('ingO').classList.remove('on');$('iAp').blur();render()}
 $('ingO').onclick=e=>{if(e.target.id==='ingO')cerrarIng()};
 // ---- ingreso
@@ -433,7 +443,7 @@ const chk=()=>{$('bIng').disabled=!($('iAp').value.trim()&&(selL||!USA))};
 $('iAp').oninput=chk;setTimeout(()=>{$('bCanc').onclick=()=>{$('iAp').value='';selL=null;cerrarIng()}});$('iAp').onkeydown=e=>{if(e.key==='Enter'){if(!$('bIng').disabled)$('bIng').click();else $('iAp').blur()}};
 $('bIng').onclick=()=>{const ap=$('iAp').value.trim().toUpperCase();if(!ap||(USA&&!selL))return;
  let lleg=ahora();const [h,m]=($('iHo').value||'').split(':').map(Number);if(!isNaN(h)){const d=new Date(ahora());d.setHours(h,m,0,0);lleg=d.getTime()}
- const p={id:ahora()*100+Math.floor(Math.random()*100),k:(PARA||KINE)||undefined,ap,lug:USA?selL:null,lleg,sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)];guardar();
+ const p={id:ahora()*100+Math.floor(Math.random()*100),k:(PARA||KINE)||undefined,ap,lug:selL||null,lleg,sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)];guardar();
  const paraOtro=PARA;$('iAp').value='';selL=null;PARA='';chk();pedirNotif();$('ingO').classList.remove('on');$('iAp').blur();ir('ahora');if(paraOtro){VER=paraOtro;toast('✓ '+ap+' para '+paraOtro)}abrirHoja(p)};
 // ---------- DICTADO: «Gómez, box 3, onda corta 10, después TENS 15 y gym» ----------
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -599,7 +609,15 @@ function tarjeta(p,lista,nro){const c=document.createElement('div');const vivas=
  if(!p.sal){bt('＋ Terapia','ter2',()=>abrirHoja(p));bt('Fin sesión','fin',()=>finSesion(p));const sp=document.createElement('span');sp.style.flex='1';ac.appendChild(sp);if(COMP)bt('▴','',()=>{ABIERTO=null;render()})}
  else{bt('↩ Volvió','ter2',()=>accion(p.ap+' volvió a sesión',()=>{p.sal=0}));bt('✓ Evolucioné','ev',()=>evolucionar(p))}
  c.appendChild(ac);lista.appendChild(c)}
-function render(){
+// ---------- Consultorio: tocar un paciente abre su tarjeta; tocar un lugar libre abre el ingreso ----------
+let accP=null;
+function abrirAcc(id){const p=S.p.find(x=>String(x.id)===String(id)&&!x.del);if(!p)return;accP=p.id;ABIERTO=p.id;llenarAcc();$('accO').classList.add('on')}
+function cerrarAcc(){accP=null;$('accO').classList.remove('on')}
+function llenarAcc(){const L=$('accL');if(!$('accO').classList.contains('on')&&accP===null)return;const p=S.p.find(x=>x.id===accP&&!x.del);if(!p){cerrarAcc();return}L.innerHTML='';tarjeta(p,L);if(p.sal)setTimeout(cerrarAcc,900)}
+$('accX').onclick=cerrarAcc;$('accO').onclick=e=>{if(e.target.id==='accO')cerrarAcc()};
+$('lCons').addEventListener('click',e=>{const pe=e.target.closest('[data-pid]');if(pe){abrirAcc(pe.dataset.pid);return}const c=e.target.closest('.cc[data-l]');if(!c)return;const l=c.dataset.l;
+ if(esComp(l)||!ocupado(l)){selL=l;ir('ing')}});
+function render(){if(accP!==null)setTimeout(llenarAcc,0);
  const A=enSala().filter(visible),E=sinEvo().filter(mio);const nm=enSala().filter(mio).length+sinEvo().filter(mio).length;const n=$('nAct');n.hidden=!nm;n.textContent=nm;
  const otros=[...new Set(P().filter(p=>p.k&&p.k!==KINE).map(p=>p.k))];
  if(tabOn('ahora')){const L=$('lAhora');L.innerHTML='';
@@ -623,12 +641,12 @@ function render(){
     else{const p=A.find(y=>y.lug===l);b.className='lug'+(p?' ocu':'')+(p&&p.ter.some(t=>!t.saq&&t.min)?' tn':'');b.innerHTML=`${esc(x.num)}${p?'<small>'+esc(p.ap)+'</small>':''}`;b.onclick=()=>{if(p)ir('ahora');else{selL=l;ir('ing')}}}g.appendChild(b)})})}
  if(tabOn('cons')){const L=$('lCons');const A2=enSala();const oc={};A2.forEach(p=>{if(p.lug)(oc[p.lug]=oc[p.lug]||[]).push(p)});
   const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length)return '';const t=v.sort((a,b)=>resto(a)-resto(b))[0],r=resto(t);return `<i class="${r<=0?'cf':r<=120000?'cp':''}">${esc(t.n)} ${r<=0?'¡TIEMPO!':mmss(r)}</i>`};
-  const cel=(l,txt)=>{const ps=oc[l]||[];const eqx=eqDe(l);return `<div class="cc${ps.length?' oc':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}">${txt?`<b>${txt}</b>`:ps.length?'':'<span class="vac">Sin pacientes aún</span>'}${eqx?`<em class="ceq">${eqH(eqx)}</em>`:''}${ps.map(p=>`<small>${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
+  const cel=(l,txt)=>{const ps=oc[l]||[];const eqx=eqDe(l);return `<div class="cc${ps.length?' oc':''}${ps.some(p=>p.ter.some(t=>!t.saq&&t.min&&resto(t)<=0))?' vto':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}" data-l="${esc(l)}"${ps.length===1?` data-pid="${esc(String(ps[0].id))}"`:''}>${txt?`<b>${txt}</b>`:ps.length?'':'<span class="vac">Sin pacientes aún</span>'}${eqx?`<em class="ceq">${eqH(eqx)}</em>`:''}${ps.map(p=>`<small data-pid="${esc(String(p.id))}">${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
   const sinL=A2.filter(p=>!p.lug||!lugInfo(p.lug));
   L.innerHTML=`<div class="sec" style="margin:0">${IC('consultorio')} ${esc(GNOM||'Consultorio')} · ${A2.length} en sesión</div>
    ${LAY().map(a=>{const ls=LUGS().filter(x=>x.a.id===a.id);return `<div class="grupo"><span class="kb">${IC(areaIco(a))}</span>${esc(a.n)}</div><div class="cg ${a.t==='c'?'c2':ls.length>=10?'c5':ls.length>=6?'c6':'c4'}">${ls.map(x=>cel(x.l,a.t==='c'&&+a.c===1?'':esc(x.num))).join('')}</div>`}).join('')}
-   ${sinL.length?`<div class="grupo">Sin lugar</div><div class="hoyb">${sinL.map(p=>esc(p.ap)+(p.k&&!mio(p)?' ('+esc(p.k)+')':'')).join(' · ')}</div>`:''}
-   <div style="font-size:11.5px;color:var(--g);text-align:center;margin-top:4px">Solo para mirar · se actualiza solo</div>`}
+   ${sinL.length?`<div class="grupo">Sin lugar</div><div class="sinl">${sinL.map(p=>`<button data-pid="${esc(String(p.id))}">${esc(p.ap)}${p.k&&!mio(p)?' <small>'+esc(p.k)+'</small>':''}</button>`).join('')}</div>`:''}
+   <div style="font-size:11.5px;color:var(--g);text-align:center;margin-top:4px">Tocá un paciente para gestionarlo · tocá un lugar libre para ingresar</div>`}
  if(tabOn('jor')){const c={};enSala().forEach(p=>p.ter.forEach(t=>{if(!t.saq)c[t.n]=(c[t.n]||0)+1}));const orden=TER.filter(n=>c[n]);
   $('maq').innerHTML=orden.length?orden.map(n=>`<span class="mq${GYMS.includes(n)?' g':''}">${ico(n)} ${esc(n)} <b>${c[n]}</b></span>`).join(''):'<span class="mut" style="font-size:13px;color:var(--g)">Ninguna en uso ahora.</span>';const H=misP().sort((a,b)=>b.lleg-a.lleg);$('rTot').textContent=misP().length;$('rAct').textContent=sinEvo().filter(mio).length;
   const D=misP().filter(p=>p.sal);$('rProm').textContent=D.length?Math.round(D.reduce((s,p)=>s+(p.sal-p.lleg),0)/D.length/60000):'–';
@@ -685,7 +703,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='86';
+const KVER='89';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
