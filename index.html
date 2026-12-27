@@ -156,6 +156,12 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .grupo:has(.kb){display:flex;align-items:center}.vac{display:block;color:#9fb3b1;font-size:11.5px;font-weight:700;padding:6px 0}
 #iAp::-webkit-search-cancel-button,#iAp::-webkit-search-decoration{-webkit-appearance:none;display:none}
 .ter button.bx,.hechas .bx{background:none;color:#b9c6c5;padding:4px 4px;font-size:13px;line-height:1}.hechas .bx{border:0;margin-left:4px;text-decoration:none;display:inline-block}.ter button.bx:active,.hechas .bx:active{color:var(--r)}
+.sigue{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:5px;border-top:1.5px dashed #d9e4e3;padding-top:6px}
+.sgt{font-size:11px;font-weight:800;color:#7b8f8e;text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+.sgc{display:inline-flex;align-items:center;gap:4px;background:#f1f6ff;color:#2b4c7e;border:1.5px solid #d6e2f5;border-radius:9px;padding:3px 4px 3px 6px;font-weight:800;font-size:12.5px}
+.sgc em{font-style:normal;background:#2b4c7e;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;display:inline-flex;align-items:center;justify-content:center}.sgc small{font-weight:700;opacity:.75}
+.sgc .sgo{border:0;background:#2b4c7e;color:#fff;border-radius:7px;padding:4px 7px;font-weight:800;font-size:11.5px;margin-left:2px}.sgc .bx{border:0;background:none;color:#9db0c9;font-size:13px;padding:2px 3px}
+.sigb{background:#f1f6ff!important;color:#2b4c7e!important;font-weight:800}.sigb:disabled{opacity:.45}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom" style="font-size:11.5px;font-weight:700;opacity:.85;margin-top:2px"></div></div><button id="bInst" hidden>⬇ Instalar</button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -258,7 +264,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
  <div class="grid g5t" id="hMin"></div>
  <div class="fila"><label class="otro">Otro <input id="hOtro" type="number" inputmode="numeric" min="1" max="240" placeholder="min"></label><label class="otro">Sacar a las <input id="hHora" type="time"></label></div>
  <div class="agr" id="hAgr"></div>
- <div class="fila"><button class="btn" style="flex:1;padding:13px" id="hListo">Cerrar</button><button class="grande" style="flex:2;margin:0" id="hAdd" disabled>＋ Agregar</button></div>
+ <div class="fila"><button class="btn" style="flex:1;padding:13px" id="hListo">Cerrar</button><button class="btn sigb" style="flex:1.3;padding:13px" id="hSig" disabled title="Queda anotada, sin correr el tiempo">⏭ Para después</button><button class="grande" style="flex:2;margin:0" id="hAdd" disabled>＋ Agregar</button></div>
 </div></div>
 <div id="toast"></div>
 <script>
@@ -370,10 +376,13 @@ function armarHoja(){const ya=new Set(hP.ter.filter(t=>!t.saq).map(t=>t.n));
  $('hTer').innerHTML='';$('hGym').innerHTML='';TER.forEach(n=>{const b=document.createElement('button');b.className='tb'+(hT===n?' sel':'')+(ya.has(n)&&hT!==n?' ya':'');b.innerHTML=(ya.has(n)?'✓ ':'')+ico(n)+' '+esc(n);b.onclick=()=>{hT=n;if(SINT.includes(n))hM=0;else if(hM===null||hM===0)hM=n==='TENS'?15:10;armarHoja()};$(GYMS.includes(n)?'hGym':'hTer').appendChild(b)});
  $('hMin').innerHTML='';MINS.forEach(m=>{const b=document.createElement('button');b.className='tb'+(hM===m&&!$('hOtro').value&&!$('hHora').value?' sel':'');b.textContent=m?m+"'":'Sin';b.onclick=()=>{hM=m;$('hOtro').value='';$('hHora').value='';armarHoja()};$('hMin').appendChild(b)});
  $('hOtro').parentNode.classList.toggle('sel',!!$('hOtro').value);$('hHora').parentNode.classList.toggle('sel',!!$('hHora').value);
- $('hAdd').disabled=!hT;$('hAdd').textContent=hT?'＋ '+hT+(hM?($('hHora').value?' → '+$('hHora').value:' '+Math.round(hM)+"'"):''):'＋ Agregar';
+ $('hAdd').disabled=!hT;$('hSig').disabled=!hT;$('hAdd').textContent=hT?'＋ '+hT+(hM?($('hHora').value?' → '+$('hHora').value:' '+Math.round(hM)+"'"):''):'＋ Agregar';
  $('hAgr').textContent=hP.ter.length?'Cargado: '+hP.ter.map(t=>t.n+(t.min?' '+Math.round(t.min)+"'":'')).join(' · '):'Elegí una o varias terapias.'}
 $('hOtro').oninput=()=>{const v=parseFloat($('hOtro').value);$('hHora').value='';hM=v>0?Math.min(v,240):null;armarHoja()};
 $('hHora').oninput=()=>{const [h,m]=$('hHora').value.split(':').map(Number);$('hOtro').value='';if(isNaN(h)){hM=null}else{const d=new Date(ahora());d.setHours(h,m,0,0);if(d<ahora()-60000)d.setDate(d.getDate()+1);hM=Math.max(1,(d-ahora())/60000)}armarHoja()};
+// "Lo que sigue": terapias anotadas para después, sin tiempo corriendo (p.sig)
+const empezarSig=(p,x)=>{p.sig=(p.sig||[]).filter(y=>y!==x);if(!p.sig.length)delete p.sig;p.ter.push({n:x.n,ini:ahora(),min:x.min||0,av:0,saq:0});if(x.n==='Magneto'&&p.lug!=='Magneto'&&lugInfo('Magneto')){p.lugAnt=p.lug||null;p.lug='Magneto'}};
+$('hSig').onclick=()=>{if(!hT)return;(hP.sig=hP.sig||[]).push({n:hT,min:hM||0});guardar();toast('⏭ Anotado para después: '+hT);hT=null;$('hOtro').value='';$('hHora').value='';$('hoja').classList.remove('on');render()};
 $('hAdd').onclick=()=>{if(!hT)return;hP.ter.push({n:hT,ini:ahora(),min:hM||0,av:0,saq:0});if(hT==='Magneto'&&hP.lug!=='Magneto'&&lugInfo('Magneto')){hP.lugAnt=hP.lug||null;hP.lug='Magneto'}guardar();toast('✓ '+hT+' a '+hP.ap);hT=null;$('hOtro').value='';$('hHora').value='';$('hoja').classList.remove('on');render()};
 $('hListo').onclick=()=>{$('hoja').classList.remove('on');render()};
 $('hoja').onclick=e=>{if(e.target.id==='hoja')$('hListo').onclick()};
@@ -429,7 +438,11 @@ function tarjeta(p,lista){const c=document.createElement('div');const vivas=p.te
   vivas.slice().sort((a,b)=>a.ini-b.ini).forEach(t=>{const r=resto(t),f=t.min&&r<=0;const d=document.createElement('div');const pr=t.min&&!f&&r<=120000;d.className='ter'+(f?' fin':'')+(pr?' pronto':'')+(t.min?'':' sin');
    d.innerHTML=`<span class="nm">${f?'⏰ ':ico(t.n)+' '}${esc(t.n)}</span>`+(t.min?`<span>${f?'¡TIEMPO! <small class="extra">+'+durS(-r)+'</small>':mmss(r)}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,100*r/(t.min*60000)))}%;background:hsl(${Math.round(120*Math.max(0,Math.min(1,r/(t.min*60000))))},78%,43%)"></i></div>`:'<div class="bar" style="background:none"></div>');
    if(t.min&&!f){const b=document.createElement('button');b.textContent='+5';b.onclick=()=>{t.min+=5;t.av=0;guardar();render()};d.appendChild(b)}
-   const ok=document.createElement('button');ok.className='ok';ok.textContent=t.min?'✓ Saqué':'✓';ok.onclick=()=>accion('Sacaste '+t.n+' a '+p.ap,()=>{t.saq=ahora();salioMag(p)});d.appendChild(ok);const x=document.createElement('button');x.className='bx';x.title='Borrar (me equivoqué)';x.textContent='✕';x.onclick=()=>borrarT(t);d.appendChild(x);T.appendChild(d)});c.appendChild(T)}
+   const ok=document.createElement('button');ok.className='ok';ok.textContent=t.min?'✓ Saqué':'✓';ok.onclick=()=>accion('Sacaste '+t.n+' a '+p.ap+(p.sig&&p.sig.length?' · sigue '+p.sig[0].n:''),()=>{t.saq=ahora();salioMag(p)});d.appendChild(ok);const x=document.createElement('button');x.className='bx';x.title='Borrar (me equivoqué)';x.textContent='✕';x.onclick=()=>borrarT(t);d.appendChild(x);T.appendChild(d)});c.appendChild(T)}
+ if(!p.sal&&p.sig&&p.sig.length){const d=document.createElement('div');d.className='sigue';d.innerHTML='<span class="sgt">Sigue</span>';p.sig.forEach((x,i)=>{const e=document.createElement('span');e.className='sgc';e.innerHTML=`<em>${i+1}</em>${ico(x.n)} ${esc(x.n)}${x.min?` <small>${Math.round(x.min)}'</small>`:''}`;
+  const go=document.createElement('button');go.className='sgo';go.textContent='▶ Empezar';go.onclick=()=>accion('Empezó '+x.n+' · '+p.ap,()=>empezarSig(p,x));
+  const del=document.createElement('button');del.className='bx';del.textContent='✕';del.title='Quitar';del.onclick=()=>accion('Quitaste '+x.n+' de lo que sigue',()=>{p.sig=p.sig.filter(y=>y!==x);if(!p.sig.length)delete p.sig});
+  e.appendChild(go);e.appendChild(del);d.appendChild(e)});c.appendChild(d)}
  if(p.sal&&p.ter.length){const d=document.createElement('div');d.className='pills';d.textContent=p.ter.map(t=>t.n+(t.min?' '+Math.round(t.min)+"'":'')).join(' · ');c.appendChild(d)}
  const bl=c.querySelector('.btnl');if(bl)bl.onclick=()=>abrirLug(p);c.querySelector('.ap').onclick=()=>abrirEd(p);
  const ac=document.createElement('div');ac.className='acc';const bt=(t,cl,f)=>{const b=document.createElement('button');b.textContent=t;if(cl)b.className=cl;b.onclick=f;ac.appendChild(b)};

@@ -284,6 +284,7 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 .mtn{display:flex;align-items:center;gap:7px}.mtit .kb{width:24px;height:24px;border-radius:8px}.mtit .kb .ki{width:15px;height:15px}
 .tabs a{display:inline-flex;align-items:center;gap:6px}.tabs a .ki{width:17px;height:17px;vertical-align:0;--kio:.22}
 .vac{color:#9fb3b1;font-size:12px;font-weight:700;padding:4px 2px}.cel.sala{min-height:0!important}
+.sig{display:block;font-size:10.5px;font-weight:700;color:#2b4c7e;margin-top:2px}
 </style></head><body>
 <header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
 <?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700">🏢 <?= $h($clNom) ?></span><?php endif; ?>
@@ -324,7 +325,7 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
    <?php if (!empty($EQ[$l])): ?><div class="eq"><?= $eqH($EQ[$l]) ?></div><?php endif; ?>
    <?php foreach ($ps as $p): $prox = null; foreach ($p['ter'] ?? [] as $x) if (empty($x['saq']) && !empty($x['min'])) { $fin = (int)$x['ini'] + (int)round((float)$x['min'] * 60000); if (!$prox || $fin < $prox[0]) $prox = [$fin, $x]; } ?>
     <div class="cp"><span class="cpn"><?= $h($p['ap'] ?? '') ?></span><?php if (!empty($p['k'])): ?><span class="cpk"><?= $h($p['k']) ?></span><?php endif; ?>
-    <?php if ($prox): ?><span class="chip cd" data-fin="<?= $prox[0] ?>" data-tot="<?= (int)round((float)$prox[1]['min'] * 60000) ?>"><?= $h($prox[1]['n'] ?? '') ?> <b>…</b></span><?php elseif (!array_filter($p['ter'] ?? [], fn($x) => empty($x['saq']))): ?><span class="mut" style="font-size:11px"><?= $IC('espera') ?> esperando</span><?php endif; ?></div>
+    <?php if ($prox): ?><span class="chip cd" data-fin="<?= $prox[0] ?>" data-tot="<?= (int)round((float)$prox[1]['min'] * 60000) ?>"><?= $h($prox[1]['n'] ?? '') ?> <b>…</b></span><?php elseif (!array_filter($p['ter'] ?? [], fn($x) => empty($x['saq']))): ?><span class="mut" style="font-size:11px"><?= $IC('espera') ?> esperando</span><?php endif; ?><?php if (!empty($p['sig'])): ?><span class="sig">sigue <?= $h(implode(' → ', array_map(fn($x) => $x['n'] ?? '', array_slice($p['sig'], 0, 3)))) ?></span><?php endif; ?></div>
    <?php endforeach; ?>
   </div>
  <?php endforeach; ?>
