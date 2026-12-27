@@ -167,8 +167,12 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .enc{flex:1;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#3d7b6c}.enc i{width:8px;height:8px;border-radius:50%;background:#22a36f;box-shadow:0 0 0 0 #22a36f88;animation:encP 1.8s infinite}
 @keyframes encP{0%{box-shadow:0 0 0 0 #22a36f88}70%{box-shadow:0 0 0 7px #22a36f00}100%{box-shadow:0 0 0 0 #22a36f00}}
 .ter.sin button.ok{background:#0f5a4c;color:#fff}
+#hNom{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;line-height:1;white-space:nowrap}
+#hNom .av{width:18px;height:18px;border-radius:50%;background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff40;color:#fff;font-size:8.5px;font-weight:800;letter-spacing:.02em;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:370px){#hNom .hg{display:none}}#hNom .hn{font-weight:700;letter-spacing:.01em;color:#fff}#hNom .hg{font-weight:500;color:#ffffffa6;border-left:1px solid #ffffff40;padding-left:6px}
+.av.avc{width:26px;height:26px;border-radius:50%;background:var(--v);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-right:4px}
 </style></head><body>
-<header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom" style="font-size:11.5px;font-weight:700;opacity:.85;margin-top:2px"></div></div><button id="bInst" hidden>⬇ Instalar</button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
+<header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden>⬇ Instalar</button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
  <section class="tab on" id="t-ahora"><div class="lista" id="lAhora"></div></section>
  <section class="tab" id="t-lug"><div class="mapa">
@@ -528,7 +532,10 @@ $('sySalir').onclick=()=>{if(ahora()-eConf>3000){eConf=ahora();toast('Tocá de n
 $('syCopiar').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(fmtC(CODE)):Promise.reject()).then(()=>toast('Código copiado'),()=>toast('No se pudo copiar'))};
 syUI();if(CODE)setTimeout(sincronizar,300);
 // ---- nombre + quién está conectado
-function nomUI(){$('hNom').textContent=KINE?'👤 '+KINE:'';$('bNom').innerHTML='👤 <b>'+esc(KINE||'—')+'</b>'+(YO&&YO.usuario?' <span style="font-weight:600;color:var(--g)">· '+esc(YO.usuario)+(YO.clinica?' · '+esc(YO.clinica.nombre):'')+'</span>':'')+'<span style="float:right;color:var(--r)">Cerrar sesión</span>';$('syNom').value=KINE}
+const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
+const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
+function nomUI(){$('hNom').innerHTML=KINE?avatarN(KINE)+'<span class="hn">'+esc(tituloN(KINE))+'</span>'+(YO&&YO.grupo?'<span class="hg">'+esc(typeof YO.grupo==='string'?YO.grupo:(YO.grupo.nombre||''))+'</span>':''):'';$('bNom').innerHTML=avatarN(KINE||'—','avc')+' <b>'+esc(tituloN(KINE)||'—')+'</b>'+(YO&&YO.usuario?' <span style="font-weight:600;color:var(--g)">· '+esc(YO.usuario)+(YO.clinica?' · '+esc(YO.clinica.nombre):'')+'</span>':'')+'<span style="float:right;color:var(--r)">Cerrar sesión</span>';$('syNom').value=KINE}
 let salK=0;$('bNom').onclick=()=>{if(ahora()-salK>3000){salK=ahora();toast('Tocá de nuevo para cerrar sesión (se borra la lista de este celu)');return}api('auth.php?a=salir').catch(()=>{});cuentaFuera('')};
 $('nOk').onclick=()=>{const v=$('nIn').value.trim().toUpperCase().slice(0,20);if(!v){toast('Escribí tu nombre');return}fijarKine(v);$('nomO').classList.remove('on');$('nIn').blur();nomUI();latir();toast('Hola '+v+' 👋')};
 $('nIn').onkeydown=e=>{if(e.key==='Enter')$('nOk').click()};
