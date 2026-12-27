@@ -64,6 +64,8 @@ if ($a === 'sync') {
         if ($Rv) $new['rev'] = $Rv;
         $o2 = $old; unset($o2['_s']); if ($new != $o2) { $new['_s'] = $t; $m[$k] = $new; }
     }
+    // el diagnóstico es solo del día: a las 16 h de la llegada (o si se borró) el server lo quita. Kinesa no arma historia clínica.
+    foreach ($m as $k => $p) if (isset($p['dx']) && (!empty($p['del']) || (int)($p['lleg'] ?? 0) < $t - 16 * 3600000)) { unset($m[$k]['dx']); $m[$k]['u'] = max((int)($p['u'] ?? 0), $t) + 1; $m[$k]['_s'] = $t; }
     $desde = (int)($b['desde'] ?? 0);
     // limpieza: borrados de hace más de 3 días y pacientes de hace más de 30
     $m = array_filter($m, fn($p) => !(!empty($p['del']) && (int)($p['u'] ?? 0) < $t - 10 * 86400000) && (int)($p['lleg'] ?? $t) > $t - 30 * 86400000);

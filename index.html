@@ -211,6 +211,13 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .lt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;height:38px;padding:0 6px;border-radius:9px;background:#eef2f2;background:color-mix(in srgb,var(--pc) 14%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 32%,transparent);color:var(--pc);flex:none;line-height:1}
 .lt small{font-size:8.5px;font-weight:800;letter-spacing:.06em;opacity:.85}.lt b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:1px}.lt.uno b{font-size:10.5px;letter-spacing:.05em}.lt.vac{opacity:.6}
 .ltb{display:inline-block;vertical-align:middle;margin-right:9px;cursor:pointer}.ltb .lt{height:34px;min-width:40px}.card .ap{display:flex;align-items:center}
+.dx{grid-column:1/-1;order:-0;font-size:12.5px;color:#4a5f7a;font-weight:700;display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dx .ki{width:14px;height:14px;opacity:.7;flex:none}
+.dxs{color:#4a5f7a;font-weight:700;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.fin{animation:none!important;background:#fdeeec!important;box-shadow:inset 0 0 0 2.5px #d64533,0 4px 14px #d6453326!important;padding-top:30px!important}
+.card.fin::after{content:"TIEMPO CUMPLIDO";position:absolute;left:0;right:0;top:0;height:21px;background:#d64533;color:#fff;font-size:11px;font-weight:800;letter-spacing:.09em;display:flex;align-items:center;justify-content:center;animation:finB 1.6s ease-in-out infinite}
+@keyframes finB{50%{background:#b8321f}}
+.fc.fin{animation:none!important;background:#fdeeec!important;box-shadow:inset 0 0 0 2.5px #d64533,0 3px 10px #d6453322!important}
+.fc.fin .fn{color:#a8281a}.fc.fin::after{content:"";position:absolute;right:0;top:0;border-width:0 20px 20px 0;border-style:solid;border-color:transparent #d64533 transparent transparent}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -287,7 +294,8 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 <div id="undo"><span id="undoT"></span><button id="undoB">↶ Deshacer</button><button id="undoX" aria-label="Cerrar">✕</button></div>
 <div class="ov" id="edO"><div class="h">
  <h2>Editar paciente</h2>
- <div class="fila"><input class="in" id="eAp" autocomplete="off"><input class="in" type="time" id="eHo"></div>
+ <div class="fila"><input class="in" id="eAp" autocomplete="off" data-lpignore="true" data-1p-ignore><input class="in" type="time" id="eHo"></div>
+ <label class="l">Diagnóstico <span style="text-transform:none;font-weight:600;opacity:.75">· opcional, se borra solo al terminar el día</span></label><input class="in" id="eDx" maxlength="60" placeholder="Ej: esguince tobillo der." autocomplete="off" data-lpignore="true" data-1p-ignore style="text-transform:none">
  <div id="eParaW" style="display:none"><label class="l">Kine a cargo</label><div class="kt" id="ePara" style="margin-top:4px"></div></div>
  <div class="fila"><button class="btn" style="flex:1;padding:12px;background:#fde4e4;color:var(--r)" id="eBorrar"><svg class="ki"><use href="img/iconos.svg#borrar"/></svg> Borrar</button><button class="btn" style="flex:1;padding:12px" id="eCanc">Cancelar</button><button class="grande" style="flex:1.3;margin:0;padding:12px" id="eOk">Guardar</button></div>
 </div></div>
@@ -363,7 +371,7 @@ S.p.forEach(p=>{if(!p.ter){p.ter=[];if(p.tens)p.ter.push({n:'TENS',ini:p.tens.in
 // cambio de día: se van los evolucionados, quedan los pendientes con su fecha
 const diaDe=t=>new Date(t).toLocaleDateString('es-AR');
 const fecha=t=>new Date(t).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit'});
-function cambioDia(){if(S.dia===hoy())return false;
+function cambioDia(){if(S.dia===hoy())return false;S.p.forEach(p=>{if(p.dx){delete p.dx}});
  S.p.forEach(p=>{if(p.evo&&!p.del)p.del=1});
  S.p.filter(p=>!p.del).forEach(p=>{if(!p.sal){const fins=p.ter.map(t=>t.saq||(t.ini+(t.min||0)*60000));p.sal=Math.max(p.lleg,...fins);p.corte=1}p.ter.forEach(t=>{if(!t.saq)t.saq=p.sal})});
  S.dia=hoy();return true}
@@ -509,7 +517,7 @@ function fila(p,lista,nro){const vivas=p.ter.filter(t=>!t.saq);const alerta=viva
  const ch=vivas.slice().sort((a,b)=>a.ini-b.ini).map(t=>{if(!t.min)return `<span class="tc sin">${ico(t.n)}<span class="tn">${esc(t.n)}</span><b>${durM(ahora()-t.ini)}</b></span>`;const r=resto(t),f=r<=0,fr=Math.max(0,Math.min(1,r/(t.min*60000))),hu=Math.round(120*fr);
   return `<span class="tc${f?' f':''}" style="--h:${hu}">${f?IC('alarma','alm'):ico(t.n)}<span class="tn">${esc(t.n)}</span><b>${f?'+'+durS(-r):mmss(r)}</b><i style="width:${Math.round(fr*100)}%"></i></span>`}).join('');
  const sig=p.sig&&p.sig.length?`<span class="fsig">→ ${esc(p.sig[0].n)}${p.sig.length>1?' +'+(p.sig.length-1):''}</span>`:'';
- const sub=[!mio(p)&&p.k?IC('kine')+' '+esc(tituloN(p.k)):'',IC('reloj')+' '+durM(ahora()-p.lleg)].filter(Boolean).join('<i class="sep"></i>');
+ const sub=[p.dx?'<span class="dxs">'+esc(p.dx)+'</span>':'',!mio(p)&&p.k?IC('kine')+' '+esc(tituloN(p.k)):'',IC('reloj')+' '+durM(ahora()-p.lleg)].filter(Boolean).join('<i class="sep"></i>');
  c.innerHTML=`${lugTag(p.lug)}<div class="fcm"><b class="fn">${esc(p.ap)}</b><small>${sub}</small></div><div class="fts">${ch||'<span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i></span>'}${sig}</div>`;
  c.onclick=()=>{ABIERTO=p.id;render()};lista.appendChild(c)}
 const eqDe=l=>(YO&&YO.equipos&&YO.equipos[l])||'';
@@ -533,7 +541,7 @@ $('undoX').onclick=cerrarUndo;
  u.addEventListener('touchend',()=>{u.style.transition='';if(Math.abs(dx)>80){u.style.transform=base()+'translateX('+(dx>0?400:-400)+'px)';u.style.opacity='0';setTimeout(cerrarUndo,200)}else{u.style.transform='';u.style.opacity='';undoK=setTimeout(cerrarUndo,2000)}x0=null})}
 // ---------- editar / borrar paciente ----------
 let eP=null,eK='';function armarEK(){const sel=eK===KINE?'':eK;$('eParaW').style.display=armarPara('ePara',sel,v=>{eK=v||KINE;armarEK()})||(eK&&eK!==KINE)?'':'none';if(eK&&eK!==KINE&&![...$('ePara').children].some(b=>b.textContent===eK)){const b=document.createElement('button');b.textContent=eK;b.className='on';$('ePara').appendChild(b)}}
-function abrirEd(p){eP=p;eK=p.k||KINE;$('eAp').value=p.ap;$('eHo').value=hm(p.lleg);armarEK();$('edO').classList.add('on')}
+function abrirEd(p){eP=p;eK=p.k||KINE;$('eAp').value=p.ap;$('eDx').value=p.dx||'';$('eHo').value=hm(p.lleg);armarEK();$('edO').classList.add('on')}
 function cerrarEd(){$('edO').classList.remove('on');$('eAp').blur()}
 // color propio de cada paciente (sale de su id, así no cambia) + número en la lista
 const PCOL=['#3d7ea6','#5a9367','#b07d48','#6c63a8','#2f8f83','#a65f78','#5b7fa8','#9a8a3c','#3f93a8','#8a5f9a','#6f8f4f','#b0674f'];
@@ -541,7 +549,7 @@ const pcol=p=>{let h=0;const x=String(p.id);for(let i=0;i<x.length;i++)h=(h*31+x
 function tarjeta(p,lista,nro){const c=document.createElement('div');const vivas=p.ter.filter(t=>!t.saq);const alerta=vivas.some(t=>t.min&&resto(t)<=0);
  const pronto=!alerta&&vivas.some(t=>t.min&&resto(t)>0&&resto(t)<=120000);const espera=!p.sal&&!vivas.length;
  c.className='card pcol'+(p.sal?' evo':'')+(alerta?' fin':'')+(pronto?' pronto':'')+(espera?' espera':'');c.style.setProperty('--pc',pcol(p));const mins=Math.floor(((p.sal||ahora())-p.lleg)/60000);
- c.innerHTML=`<div class="ap">${p.sal?'':`<span class="ltb">${lugTag(p.lug)}</span>`}${esc(p.ap)}${!mio(p)?` <span class="kk">${IC('kine')} ${esc(p.k)}</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(p.lug==='Magneto'?`<button class="lu btnl mag">${IC('magneto')} Magneto${magT(p)}</button>`:`<button class="lu btnl${p.lug?'':' vacio2'}"${eqDe(p.lug)?` title="${esc(eqDe(p.lug))}"`:''}>${p.lug?(eqDe(p.lug)?'<span class="lueq">'+eqH(eqDe(p.lug))+'</span>':IC('pin')+' Cambiar'):IC('pin')+' Lugar'}</button>`)}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">${IC('reloj')} ${durM(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
+ c.innerHTML=`<div class="ap">${p.sal?'':`<span class="ltb">${lugTag(p.lug)}</span>`}${esc(p.ap)}${!mio(p)?` <span class="kk">${IC('kine')} ${esc(p.k)}</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(p.lug==='Magneto'?`<button class="lu btnl mag">${IC('magneto')} Magneto${magT(p)}</button>`:`<button class="lu btnl${p.lug?'':' vacio2'}"${eqDe(p.lug)?` title="${esc(eqDe(p.lug))}"`:''}>${p.lug?(eqDe(p.lug)?'<span class="lueq">'+eqH(eqDe(p.lug))+'</span>':IC('pin')+' Cambiar'):IC('pin')+' Lugar'}</button>`)}${p.dx?`<div class="dx">${IC('pendiente')} ${esc(p.dx)}</div>`:''}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">${IC('reloj')} ${durM(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
  const borrarT=t=>accion('Borraste '+t.n+' de '+p.ap,()=>{const i=p.ter.indexOf(t);if(i>=0)p.ter.splice(i,1);salioMag(p)});
  const hechas=p.ter.filter(t=>t.saq);if(!p.sal&&hechas.length){const d=document.createElement('div');d.className='hechas';hechas.slice().sort((a,b)=>a.ini-b.ini).forEach(t=>{const e=document.createElement('s');e.innerHTML=`✓ ${esc(t.n)} ${durS(t.saq-t.ini)}`;const x=document.createElement('button');x.className='bx';x.title='Borrar (me equivoqué)';x.textContent='✕';x.onclick=()=>borrarT(t);e.appendChild(x);d.appendChild(e)});c.appendChild(d)}
  if(!p.sal&&vivas.length){const T=document.createElement('div');T.className='ters';
@@ -603,7 +611,7 @@ $('cBox').onchange=()=>{USA=$('cBox').checked;try{localStorage.setItem('kinesa_b
 modoBox();
 $('eCanc').onclick=cerrarEd;$('edO').onclick=e=>{if(e.target.id==='edO')cerrarEd()};
 $('eOk').onclick=()=>{const p=eP;if(!p)return;const ap=$('eAp').value.trim().toUpperCase();if(!ap){toast('Poné el apellido');return}
- const [h,m]=($('eHo').value||'').split(':').map(Number);cerrarEd();const nk=eK;accion((nk&&nk!==(p.k||KINE))?ap+' pasó a '+(nk===KINE?'vos':nk):'Editado '+ap,()=>{p.ap=ap;if(nk)p.k=nk;if(!isNaN(h)){const d=new Date(p.lleg);d.setHours(h,m,0,0);p.lleg=d.getTime()}})};
+ const [h,m]=($('eHo').value||'').split(':').map(Number);cerrarEd();const nk=eK;const dx=($('eDx').value||'').trim().slice(0,60);accion((nk&&nk!==(p.k||KINE))?ap+' pasó a '+(nk===KINE?'vos':nk):'Editado '+ap,()=>{p.ap=ap;if(dx)p.dx=dx;else delete p.dx;if(nk)p.k=nk;if(!isNaN(h)){const d=new Date(p.lleg);d.setHours(h,m,0,0);p.lleg=d.getTime()}})};
 let eConf=0;$('eBorrar').onclick=()=>{const p=eP;if(!p)return;cerrarEd();accion('Borraste a '+p.ap,()=>{p.del=ahora()})};
 // sincronización
 const TOK=()=>localStorage.getItem('kinesa_tok')||'';
