@@ -176,6 +176,11 @@ $gh = []; foreach ($grupos as $g) $gh[substr(sha1('kinesa' . $g['code']), 0, 12)
 $dev = array_values(array_filter($q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 ORDER BY t DESC LIMIT 500'), fn($r) => isset($gh[$r['grupo']]) || ($SUPER && !$CL)));
 $est = fn($r) => (!$r['oculto'] && $r['t'] > $t - 32000) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');
 $LAY = nkLayout($CL ?: 0); $LUG = nkLugares($LAY);
+$IC = fn($n, $c = '') => '<svg class="ki' . ($c ? ' ' . $c : '') . '" aria-hidden="true"><use href="img/iconos.svg#' . $n . '"/></svg>';
+$EQK = [['/onda|diaterm|calor|termo|compresa|microonda/u', 'calor'], ['/^us$|ultra/u', 'us'], ['/tens|electro|corriente|interferen|^ems$|rusa/u', 'tens'], ['/l[aá]ser/u', 'laser'], ['/magnet/u', 'magneto'], ['/infrarr|^ir$|l[aá]mpara/u', 'infrarrojo'], ['/crio|fr[ií]o|hielo/u', 'crio'], ['/bici/u', 'bici'], ['/cinta/u', 'cinta'], ['/pesa|mancuern|gym/u', 'gym']];
+$eqH = function ($t) use ($IC, $EQK) { $o = ''; foreach (preg_split('/\s*[·,;\/+]\s*|\s+y\s+/u', (string)$t, -1, PREG_SPLIT_NO_EMPTY) as $x) { $k = mb_strtolower(trim($x)); $ic = null; foreach ($EQK as [$r, $n]) if (preg_match($r, $k)) { $ic = $n; break; }
+    $o .= $ic ? '<span class="eqi" title="' . htmlspecialchars($x) . '">' . $IC($ic) . '<small>' . htmlspecialchars($x) . '</small></span>' : '<span class="eqt">' . htmlspecialchars($x) . '</span>'; } return $o; };
+$areaIco = fn($a) => $a['id'] === 'Magneto' ? 'magneto' : ($a['id'] === 'Gym' ? 'gym' : (preg_match('/camilla/iu', $a['n'] . $a['u']) ? 'camilla' : (preg_match('/gym|gimnas/iu', $a['n']) ? 'gym' : ($a['t'] === 'c' ? 'sala' : 'box'))));
 $EQ = []; if ($CL) foreach ($q('SELECT lugar, equipos FROM nk_lugares WHERE clinica_id = ' . (int)$CL) as $r) $EQ[$r['lugar']] = $r['equipos'];
 $usuarios = $q('SELECT * FROM nk_usuarios' . ($CL ? ' WHERE clinica_id = ' . (int)$CL : '') . ' ORDER BY rol, nombre');
 $inv = fn($c, $n) => $base;
@@ -270,6 +275,11 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
 .eqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}.eqg label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#4a6a68}.eqg label span{min-width:74px}.eqg input{flex:1;border:1.5px solid #d4dfdf;border-radius:8px;padding:7px 8px;font:inherit;font-weight:500;min-width:0}
 .mind{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}.mcomp{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;padding:7px 8px;font:inherit;width:100%}table.lay tr.nueva input{border-style:dashed}
+.ki{width:1.2em;height:1.2em;vertical-align:-.24em;display:inline-block;flex:none;--ki2:currentColor;--kio:.2}
+.mbanner h2 .ki{width:1.1em;height:1.1em}.mtit .ki{color:var(--v,#125b50)}
+.eq{display:flex;flex-wrap:wrap;gap:3px;background:none!important;padding:0!important}
+.eqi{display:inline-flex;align-items:center;gap:3px;background:#fff3ea;color:#c0532f;border-radius:7px;padding:2px 6px 2px 4px;font-size:11px;font-weight:700}.eqi .ki{width:15px;height:15px;--kio:.28}.eqi small{font-size:10.5px;color:#8a4a2c}
+.eqt{display:inline-block;background:#eef4f3;color:#4a6a68;border-radius:7px;padding:2px 6px;font-size:10.5px;font-weight:700}
 </style></head><body>
 <header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
 <?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700">🏢 <?= $h($clNom) ?></span><?php endif; ?>
@@ -292,33 +302,33 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
   <?php if ($ss): ?><div class="mut" style="font-weight:700;margin-bottom:3px">Atendiendo <?= count($ss) ?>:</div>
    <?php foreach ($ss as $p): ?><div class="fp"><b><?= $h($p['ap'] ?? '') ?></b><?= !empty($p['lug']) ? ' <span class="mut">' . $h($nomL($p['lug'])) . '</span>' : '' ?>
     <?php $hay = 0; foreach ($p['ter'] ?? [] as $x) { if (!empty($x['saq'])) continue; $hay = 1; if (!empty($x['min'])) echo '<span class="chip cd" data-fin="' . ((int)$x['ini'] + (int)round((float)$x['min'] * 60000)) . '" data-tot="' . (int)round((float)$x['min'] * 60000) . '">' . $h($x['n'] ?? '') . ' <b>…</b></span>'; else echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; }
-     if (!$hay) echo '<span class="mut">esperando 💤</span>'; ?></div><?php endforeach; ?>
+     if (!$hay) echo '<span class="mut">' . $IC('espera') . ' esperando</span>'; ?></div><?php endforeach; ?>
   <?php elseif ($cn): ?><div class="mut">Sin pacientes en sesión</div><?php endif; ?>
   <?php if (!empty($a['pend'])): ?><div class="mut" style="margin-top:4px">📝 <?= (int)$a['pend'] ?> sin evolucionar</div><?php endif; ?>
  </div>
 <?php endforeach; if (!$fis): ?><div class="mut">Nadie abrió Kinesa en las últimas 12 horas.</div><?php endif; ?>
 </div></section>
 <section class="mapa2"><div class="mbanner"<?= is_file(__DIR__ . '/img/banner_consultorio.jpg') ? ' style="background-image:linear-gradient(90deg,#0d4a40ee 0%,#125b50aa 45%,#125b5000 100%),url(img/banner_consultorio.jpg?v=' . filemtime(__DIR__ . '/img/banner_consultorio.jpg') . ')"' : '' ?>>
- <div><h2>🏥 Consultorio ahora</h2><div class="mb2"><b><?= count($sala) ?></b> en sesión · <b><?= count(array_filter(array_keys($ocup), fn($k) => ($LUG[$k]['t'] ?? 'i') === 'i')) ?></b> espacios ocupados · <b><?= count($pend) ?></b> sin evolucionar</div></div></div>
+ <div><h2><?= $IC('consultorio') ?> Consultorio ahora</h2><div class="mb2"><b><?= count($sala) ?></b> en sesión · <b><?= count(array_filter(array_keys($ocup), fn($k) => ($LUG[$k]['t'] ?? 'i') === 'i')) ?></b> espacios ocupados · <b><?= count($pend) ?></b> sin evolucionar</div></div></div>
 <?php foreach ($LAY as $ar): $ls = array_keys(array_filter($LUG, fn($x) => $x['a'] === $ar['id'])); $nOc = count(array_filter($ls, fn($l) => !empty($ocup[$l]))); $comp = $ar['t'] === 'c'; ?>
- <div class="mtit"><span><?= $comp ? '🏢' : '🛏️' ?> <?= $h($ar['n']) ?><?= $comp ? ' <span class="mut" style="font-weight:600">· compartida</span>' : '' ?></span><span class="mut"><?= $comp ? array_sum(array_map(fn($l) => count($ocup[$l] ?? []), $ls)) . ' pacientes' : $nOc . '/' . count($ls) . ' ocupados' ?></span></div>
+ <div class="mtit"><span><?= $IC($areaIco($ar)) ?> <?= $h($ar['n']) ?><?= $comp ? ' <span class="mut" style="font-weight:600">· compartida</span>' : '' ?></span><span class="mut"><?= $comp ? array_sum(array_map(fn($l) => count($ocup[$l] ?? []), $ls)) . ' pacientes' : $nOc . '/' . count($ls) . ' ocupados' ?></span></div>
  <div class="mg <?= $comp ? 'mcomp' : 'mind' ?>">
  <?php foreach ($ls as $l): $ps = $ocup[$l] ?? [];
    $estado = ''; foreach ($ps as $p) { $r = $resto($p); if ($r <= 0) { $estado = ' fin'; break; } if ($r <= 120000) $estado = ' pronto'; } ?>
   <div class="cel<?= $ps ? ' oc' : '' ?><?= $estado ?><?= $comp ? ' sala' : '' ?><?= $l === 'Magneto' ? ' magneto' : '' ?>">
-   <div class="ct"><b><?= $comp ? ($l === 'Magneto' ? '🧲 ' : ($l === 'Gym' ? '🏋️ ' : '')) . $h($LUG[$l]['nom']) : $h($LUG[$l]['num']) ?></b><?php if (!$ps): ?><span class="lib">libre</span><?php elseif ($comp): ?><span class="cnt"><?= count($ps) ?></span><?php endif; ?></div>
-   <?php if (!empty($EQ[$l])): ?><div class="eq">🧰 <?= $h($EQ[$l]) ?></div><?php endif; ?>
+   <div class="ct"><b><?= $comp ? ($l === 'Magneto' ? $IC('magneto') . ' ' : ($l === 'Gym' ? $IC('gym') . ' ' : '')) . $h($LUG[$l]['nom']) : $h($LUG[$l]['num']) ?></b><?php if (!$ps): ?><span class="lib">libre</span><?php elseif ($comp): ?><span class="cnt"><?= count($ps) ?></span><?php endif; ?></div>
+   <?php if (!empty($EQ[$l])): ?><div class="eq"><?= $eqH($EQ[$l]) ?></div><?php endif; ?>
    <?php foreach ($ps as $p): $prox = null; foreach ($p['ter'] ?? [] as $x) if (empty($x['saq']) && !empty($x['min'])) { $fin = (int)$x['ini'] + (int)round((float)$x['min'] * 60000); if (!$prox || $fin < $prox[0]) $prox = [$fin, $x]; } ?>
     <div class="cp"><span class="cpn"><?= $h($p['ap'] ?? '') ?></span><?php if (!empty($p['k'])): ?><span class="cpk"><?= $h($p['k']) ?></span><?php endif; ?>
-    <?php if ($prox): ?><span class="chip cd" data-fin="<?= $prox[0] ?>" data-tot="<?= (int)round((float)$prox[1]['min'] * 60000) ?>"><?= $h($prox[1]['n'] ?? '') ?> <b>…</b></span><?php elseif (!array_filter($p['ter'] ?? [], fn($x) => empty($x['saq']))): ?><span class="mut" style="font-size:11px">esperando 💤</span><?php endif; ?></div>
+    <?php if ($prox): ?><span class="chip cd" data-fin="<?= $prox[0] ?>" data-tot="<?= (int)round((float)$prox[1]['min'] * 60000) ?>"><?= $h($prox[1]['n'] ?? '') ?> <b>…</b></span><?php elseif (!array_filter($p['ter'] ?? [], fn($x) => empty($x['saq']))): ?><span class="mut" style="font-size:11px"><?= $IC('espera') ?> esperando</span><?php endif; ?></div>
    <?php endforeach; ?>
   </div>
  <?php endforeach; ?>
  </div>
 <?php endforeach; ?>
-<?php $sinL = array_filter($sala, fn($p) => empty($p['lug']) || !isset($LUG[$p['lug']])); if ($sinL): ?><div class="mtit"><span>📋 Sin lugar</span><span class="mut"><?= count($sinL) ?></span></div><div class="mut" style="margin:0 14px 14px"><?= $h(implode(' · ', array_map(fn($p) => ($p['ap'] ?? '') . (!empty($p['k']) ? ' (' . $p['k'] . ')' : ''), $sinL))) ?></div><?php endif; ?>
+<?php $sinL = array_filter($sala, fn($p) => empty($p['lug']) || !isset($LUG[$p['lug']])); if ($sinL): ?><div class="mtit"><span><?= $IC('ingresados') ?> Sin lugar</span><span class="mut"><?= count($sinL) ?></span></div><div class="mut" style="margin:0 14px 14px"><?= $h(implode(' · ', array_map(fn($p) => ($p['ap'] ?? '') . (!empty($p['k']) ? ' (' . $p['k'] . ')' : ''), $sinL))) ?></div><?php endif; ?>
 </section>
-<?php if ($CL): ?><section><details><summary style="font-size:15px">🏗 Espacios del consultorio <span class="mut" style="font-weight:600">· nombres, cantidad y salas nuevas</span></summary>
+<?php if ($CL): ?><section><details><summary style="font-size:15px"><?= $IC('lugares') ?> Espacios del consultorio <span class="mut" style="font-weight:600">· nombres, cantidad y salas nuevas</span></summary>
 <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="espacios">
 <table class="lay"><tr><th>Área</th><th>Cada espacio se llama</th><th>Cantidad</th><th>Tipo</th><th>Quitar</th></tr>
 <?php foreach (array_merge($LAY, [['id' => '', 'n' => '', 'u' => '', 'c' => 1, 't' => 'i'], ['id' => '', 'n' => '', 'u' => '', 'c' => 1, 't' => 'c']]) as $i => $ar): ?>
@@ -330,7 +340,7 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 <?php endforeach; ?></table>
 <p class="mut" style="margin-top:6px">Ej.: «Boxes» con 15 espacios «Box» (un paciente cada uno) · «Magneto», 1 espacio, compartida. Si quitás un área con pacientes adentro, esos pacientes quedan «sin lugar».</p>
 <button class="prim" style="margin-top:8px">Guardar espacios</button></form></details></section>
-<section><details><summary style="font-size:15px">🧰 Equipos de cada espacio <span class="mut" style="font-weight:600">· aparatología fija (ej: Onda corta, US)</span></summary>
+<section><details><summary style="font-size:15px"><?= $IC('equipo') ?> Equipos de cada espacio <span class="mut" style="font-weight:600">· aparatología fija (ej: Onda corta, US)</span></summary>
 <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="equipos">
 <div class="eqg"><?php foreach ($LUG as $l => $x): ?>
  <label><span><?= $h($x['nom']) ?></span><input name="eq[<?= $h($l) ?>]" value="<?= $h($EQ[$l] ?? '') ?>" maxlength="80" placeholder="—"></label>

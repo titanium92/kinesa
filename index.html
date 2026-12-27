@@ -147,6 +147,11 @@ nav .mas b{background:var(--v);color:#fff;border-radius:50%;width:34px;height:34
  .card,.fc,.evom{transition:box-shadow .15s}.card:hover,.fc:hover{box-shadow:0 2px 10px #0002}
  button{cursor:pointer}
 }
+.ki{width:1.2em;height:1.2em;vertical-align:-.24em;flex:none;display:inline-block;--ki2:currentColor;--kio:.2}
+nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}nav .mas b .ki{width:26px;height:26px}
+.eqi{display:inline-flex;align-items:center;justify-content:center;background:#fff3ea;color:#c0532f;border-radius:6px;padding:1px 2px;margin:0 1px}.eqi .ki{width:15px;height:15px;vertical-align:0;--kio:.28}
+.eqt{font-size:9px;font-weight:700;color:#4a6a68;margin:0 2px}.ceq:has(.eqi) .eqt{display:none}.lq .eqi,.ceq .eqi{margin-top:1px}
+.ceq,.lq.eqx{display:flex!important;flex-wrap:nowrap;justify-content:center;gap:1px;overflow:hidden}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom" style="font-size:11.5px;font-weight:700;opacity:.85;margin-top:2px"></div></div><button id="bInst" hidden>⬇ Instalar</button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -169,11 +174,11 @@ nav .mas b{background:var(--v);color:#fff;border-radius:50%;width:34px;height:34
  </section>
 </main>
 <nav>
- <button data-t="ahora" class="on"><b>👥</b>Ingresados<span class="n" id="nAct" hidden></span></button>
- <button data-t="ing" class="mas"><b>＋</b>Ingresar</button>
- <button data-t="lug"><b>▦</b>Lugares</button>
- <button data-t="cons"><b>🏥</b>Consultorio</button>
- <button data-t="jor"><b>⚙️</b>Config</button>
+ <button data-t="ahora" class="on"><b><svg class="ki"><use href="img/iconos.svg#ingresados"/></svg></b>Ingresados<span class="n" id="nAct" hidden></span></button>
+ <button data-t="ing" class="mas"><b><svg class="ki"><use href="img/iconos.svg#ingresar"/></svg></b>Ingresar</button>
+ <button data-t="lug"><b><svg class="ki"><use href="img/iconos.svg#lugares"/></svg></b>Lugares</button>
+ <button data-t="cons"><b><svg class="ki"><use href="img/iconos.svg#consultorio"/></svg></b>Consultorio</button>
+ <button data-t="jor"><b><svg class="ki"><use href="img/iconos.svg#config"/></svg></b>Config</button>
 </nav>
 <div id="ingO"><div class="h" id="t-ing">
   <h2 style="font-size:17px">Nuevo paciente</h2>
@@ -244,7 +249,7 @@ nav .mas b{background:var(--v);color:#fff;border-radius:50%;width:34px;height:34
 <div id="hoja"><div class="h">
  <h2>Terapia para <span id="hAp"></span></h2>
  <div class="grupo">⚡ Fisioterapia · máquinas</div><div class="grid g4" id="hTer"></div>
- <div class="grupo">🏋️ Gimnasio</div><div class="grid g3" id="hGym"></div>
+ <div class="grupo"><svg class="ki"><use href="img/iconos.svg#gym"/></svg> Gimnasio</div><div class="grid g3" id="hGym"></div>
  <label class="l">Tiempo</label>
  <div class="grid g5t" id="hMin"></div>
  <div class="fila"><label class="otro">Otro <input id="hOtro" type="number" inputmode="numeric" min="1" max="240" placeholder="min"></label><label class="otro">Sacar a las <input id="hHora" type="time"></label></div>
@@ -271,7 +276,14 @@ const HS={};const hashP=p=>{const {u,...r}=p;return JSON.stringify(r)};
 function ajustarReloj(t0,t1,srv){if(!srv)return;const rtt=t1-t0;if(rtt>offRtt*1.5+300)return;offRtt=Math.min(offRtt,rtt);const o=srv-(t0+t1)/2;OFF=Math.abs(o-OFF)<1500&&OFF?OFF*0.7+o*0.3:o;try{localStorage.setItem('kinesa_off',Math.round(OFF))}catch(e){}}
 const BOX=Array.from({length:15},(_,i)=>'B'+(i+1)),CAM=Array.from({length:6},(_,i)=>'C'+(i+1)),COM=['Magneto','Gym'];
 const TER=['TENS','Magneto','Infrarrojo','Criógeno','Gym','Bicicleta','Cinta'];
-const SINT=['Gym'];const GYMS=['Gym','Bicicleta','Cinta'];const ico=n=>GYMS.includes(n)?'🏋️':'⚡';
+const SINT=['Gym'];const GYMS=['Gym','Bicicleta','Cinta'];
+const IC=(n,c)=>'<svg class="ki'+(c?' '+c:'')+'" aria-hidden="true"><use href="img/iconos.svg#'+n+'"/></svg>';
+const TICO={TENS:'tens',Magneto:'magneto',Infrarrojo:'infrarrojo','Criógeno':'crio',Gym:'gym',Bicicleta:'bici',Cinta:'cinta'};
+const ico=n=>IC(TICO[n]||'equipo');
+// equipo escrito por el admin → ícono (onda corta = calor, US = ultrasonido…); lo que no se reconoce queda como texto
+const EQK=[[/onda|diaterm|calor|termo|compresa|microonda/,'calor'],[/^us$|ultra/,'us'],[/tens|electro|corriente|interferen|^ems$|rusa/,'tens'],[/l[aá]ser/,'laser'],[/magnet/,'magneto'],[/infrarr|^ir$|l[aá]mpara/,'infrarrojo'],[/crio|fr[ií]o|hielo/,'crio'],[/bici/,'bici'],[/cinta/,'cinta'],[/pesa|mancuern|gym/,'gym']];
+function eqH(t){if(!t)return'';return t.split(/\s*[·,;\/+]\s*|\s+y\s+/).filter(Boolean).map(x=>{const k=x.trim().toLowerCase();const m=EQK.find(([r])=>r.test(k));return m?`<span class="eqi" title="${esc(x)}">${IC(m[1])}</span>`:`<span class="eqt">${esc(x)}</span>`}).join('')}
+const areaIco=a=>a.id==='Magneto'?'magneto':a.id==='Gym'?'gym':/camilla/i.test(a.n+a.u)?'camilla':/gym|gimnas/i.test(a.n)?'gym':a.t==='c'?'sala':'box';
 const MINS=[0,5,10,15,20];
 const LAYDEF=[{id:'B',n:'Boxes',u:'Box',c:15,t:'i'},{id:'C',n:'Camillas del gym',u:'Camilla',c:6,t:'i'},{id:'Magneto',n:'Magneto',u:'Magneto',c:1,t:'c'},{id:'Gym',n:'Gym',u:'Gym',c:1,t:'c'}];
 let _lS=null,_lV=LAYDEF,_lU=null;
@@ -351,7 +363,7 @@ function pedirNotif(){if(NAT)return;try{if(!SUB||('Notification'in window&&Notif
 let hP=null,hT=null,hM=null;
 function abrirHoja(p){hP=p;hT=null;hM=null;$('hOtro').value='';$('hHora').value='';$('hAp').textContent=p.ap;armarHoja();$('hoja').classList.add('on')}
 function armarHoja(){const ya=new Set(hP.ter.filter(t=>!t.saq).map(t=>t.n));
- $('hTer').innerHTML='';$('hGym').innerHTML='';TER.forEach(n=>{const b=document.createElement('button');b.className='tb'+(hT===n?' sel':'')+(ya.has(n)&&hT!==n?' ya':'');b.textContent=(ya.has(n)?'✓ ':'')+n;b.onclick=()=>{hT=n;if(SINT.includes(n))hM=0;else if(hM===null||hM===0)hM=n==='TENS'?15:10;armarHoja()};$(GYMS.includes(n)?'hGym':'hTer').appendChild(b)});
+ $('hTer').innerHTML='';$('hGym').innerHTML='';TER.forEach(n=>{const b=document.createElement('button');b.className='tb'+(hT===n?' sel':'')+(ya.has(n)&&hT!==n?' ya':'');b.innerHTML=(ya.has(n)?'✓ ':'')+ico(n)+' '+esc(n);b.onclick=()=>{hT=n;if(SINT.includes(n))hM=0;else if(hM===null||hM===0)hM=n==='TENS'?15:10;armarHoja()};$(GYMS.includes(n)?'hGym':'hTer').appendChild(b)});
  $('hMin').innerHTML='';MINS.forEach(m=>{const b=document.createElement('button');b.className='tb'+(hM===m&&!$('hOtro').value&&!$('hHora').value?' sel':'');b.textContent=m?m+"'":'Sin';b.onclick=()=>{hM=m;$('hOtro').value='';$('hHora').value='';armarHoja()};$('hMin').appendChild(b)});
  $('hOtro').parentNode.classList.toggle('sel',!!$('hOtro').value);$('hHora').parentNode.classList.toggle('sel',!!$('hHora').value);
  $('hAdd').disabled=!hT;$('hAdd').textContent=hT?'＋ '+hT+(hM?($('hHora').value?' → '+$('hHora').value:' '+Math.round(hM)+"'"):''):'＋ Agregar';
@@ -377,14 +389,14 @@ function fila(p,lista){const vivas=p.ter.filter(t=>!t.saq);const alerta=vivas.so
  const c=document.createElement('div');c.className='fc'+(alerta?' fin':'')+(pronto?' pronto':'')+(vivas.length?'':' espera');
  const ch=vivas.slice().sort((a,b)=>(GYMS.includes(a.n)-GYMS.includes(b.n))||((a.min?resto(a):1e9)-(b.min?resto(b):1e9))).map(t=>{const g=GYMS.includes(t.n)?' g':'';if(!t.min)return `<span class="tc${g}">${ico(t.n)} ${esc(t.n)}</span>`;const r=resto(t),f=r<=0,fr=Math.max(0,Math.min(1,r/(t.min*60000)));
   return `<span class="tc${g}" style="border-color:hsl(${Math.round(120*fr)},70%,45%)">${ico(t.n)} ${esc(t.n)} <b style="color:${f?'#c2604c':`hsl(${Math.round(120*fr)},75%,32%)`}">${f?'¡TIEMPO! +'+durS(-r):mmss(r)}</b></span>`}).join('');
- c.innerHTML=`<span class="tsc">⏱ ${durS(ahora()-p.lleg)}</span><b class="fn">${esc(p.ap)}${!mio(p)?` <span class="kk">${esc(p.k)}</span>`:''}</b>${p.lug?`<span class="fl${p.lug==='Magneto'?' mag':''}">${p.lug==='Magneto'?'🧲 MAG':p.lug.length<4?p.lug:p.lug.slice(0,3)}</span>`:''}<div class="fts">${ch||'<span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i></span>'}</div>`;
+ c.innerHTML=`<span class="tsc">${IC('reloj')} ${durS(ahora()-p.lleg)}</span><b class="fn">${esc(p.ap)}${!mio(p)?` <span class="kk">${esc(p.k)}</span>`:''}</b>${p.lug?`<span class="fl${p.lug==='Magneto'?' mag':''}">${p.lug==='Magneto'?IC('magneto')+' MAG':p.lug.length<4?esc(p.lug):esc(p.lug.slice(0,3))}</span>`:''}<div class="fts">${ch||'<span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i></span>'}</div>`;
  c.onclick=()=>{ABIERTO=p.id;render()};lista.appendChild(c)}
 const eqDe=l=>(YO&&YO.equipos&&YO.equipos[l])||'';
 let lP=null;
 function abrirLug(p){lP=p;$('lAp').textContent=p.ap;armarLug();$('lugO').classList.add('on')}
-function armarLug(){const mk=(cont,arr)=>{arr.forEach(l=>{const otro=!esComp(l)&&enSala().find(x=>x.lug===l&&x!==lP);const b=document.createElement('button');b.className='lug'+(otro?' ocu':'')+(lP.lug===l?' sel':'');const enL=enSala().filter(x=>x.lug===l&&x!==lP);const eqx=eqDe(l);const li=lugInfo(l);b.innerHTML=(l==='Magneto'?'🧲 ':l==='Gym'?'🏋️ ':'')+esc(li?(li.t==='c'&&+li.a.c===1?li.nom:li.num):l)+(enL.length?`<small class="lq">${enL.map(x=>esc(x.ap)).join(', ')}</small>`:eqx?`<small class="lq eqx">${esc(eqx)}</small>`:'');if(eqx)b.title=eqx;
+function armarLug(){const mk=(cont,arr)=>{arr.forEach(l=>{const otro=!esComp(l)&&enSala().find(x=>x.lug===l&&x!==lP);const b=document.createElement('button');b.className='lug'+(otro?' ocu':'')+(lP.lug===l?' sel':'');const enL=enSala().filter(x=>x.lug===l&&x!==lP);const eqx=eqDe(l);const li=lugInfo(l);b.innerHTML=(l==='Magneto'?IC('magneto')+' ':l==='Gym'?IC('gym')+' ':'')+esc(li?(li.t==='c'&&+li.a.c===1?li.nom:li.num):l)+(enL.length?`<small class="lq">${enL.map(x=>esc(x.ap)).join(', ')}</small>`:eqx?`<small class="lq eqx">${eqH(eqx)}</small>`:'');if(eqx)b.title=eqx;
   b.onclick=()=>{if(otro){toast(nomL(l)+': '+otro.ap+(otro.k&&otro.k!==KINE?' ('+otro.k+')':''));return}lP.lug=l;guardar();$('lugO').classList.remove('on');if(l!=='Magneto')lP.lugAnt=null;toast(lP.ap+' → '+nomL(l));render()};cont.appendChild(b)})};
- const W=$('lAreas');W.innerHTML='';LAY().forEach(a=>{const ls=LUGS().filter(x=>x.a.id===a.id).map(x=>x.l);const t=document.createElement('div');t.className='grupo';t.textContent=a.n;W.appendChild(t);const g=document.createElement('div');g.className='grid '+(a.t==='c'?'g2':ls.length>=10?'g5':ls.length>=6?'g6':'g4');W.appendChild(g);mk(g,ls)})}
+ const W=$('lAreas');W.innerHTML='';LAY().forEach(a=>{const ls=LUGS().filter(x=>x.a.id===a.id).map(x=>x.l);const t=document.createElement('div');t.className='grupo';t.innerHTML=IC(areaIco(a))+' '+esc(a.n);W.appendChild(t);const g=document.createElement('div');g.className='grid '+(a.t==='c'?'g2':ls.length>=10?'g5':ls.length>=6?'g6':'g4');W.appendChild(g);mk(g,ls)})}
 $('lQuitar').onclick=()=>{if(lP){lP.lug=null;guardar()}$('lugO').classList.remove('on');render()};
 $('lCerrar').onclick=()=>{$('lugO').classList.remove('on')};$('lugO').onclick=e=>{if(e.target.id==='lugO')$('lugO').classList.remove('on')};
 function salioMag(p){if(p.lug==='Magneto'&&!p.ter.some(t=>t.n==='Magneto'&&!t.saq)){p.lug=p.lugAnt||null;p.lugAnt=null}}
@@ -405,7 +417,7 @@ function cerrarEd(){$('edO').classList.remove('on');$('eAp').blur()}
 function tarjeta(p,lista){const c=document.createElement('div');const vivas=p.ter.filter(t=>!t.saq);const alerta=vivas.some(t=>t.min&&resto(t)<=0);
  const pronto=!alerta&&vivas.some(t=>t.min&&resto(t)>0&&resto(t)<=120000);const espera=!p.sal&&!vivas.length;
  c.className='card'+(p.sal?' evo':'')+(alerta?' fin':'')+(pronto?' pronto':'')+(espera?' espera':'');const mins=Math.floor(((p.sal||ahora())-p.lleg)/60000);
- c.innerHTML=`<div class="ap">${esc(p.ap)}${!mio(p)?` <span class="kk">👤 ${esc(p.k)}</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(p.lug==='Magneto'?`<button class="lu btnl mag">🧲 Magneto${magT(p)}</button>`:`<button class="lu btnl${p.lug?'':' vacio2'}"${eqDe(p.lug)?` title="${esc(eqDe(p.lug))}"`:''}>${p.lug?'📍 '+nomL(p.lug)+(eqDe(p.lug)?' <small style="font-weight:600;opacity:.75">· '+esc(eqDe(p.lug))+'</small>':''):'📍 Box'}</button>`)}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">⏱ ${durS(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
+ c.innerHTML=`<div class="ap">${esc(p.ap)}${!mio(p)?` <span class="kk">${IC('kine')} ${esc(p.k)}</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(p.lug==='Magneto'?`<button class="lu btnl mag">🧲 Magneto${magT(p)}</button>`:`<button class="lu btnl${p.lug?'':' vacio2'}"${eqDe(p.lug)?` title="${esc(eqDe(p.lug))}"`:''}>${p.lug?'📍 '+nomL(p.lug)+(eqDe(p.lug)?' <small style="font-weight:600;opacity:.75">· '+esc(eqDe(p.lug))+'</small>':''):'📍 Box'}</button>`)}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">⏱ ${durS(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
  if(!p.sal&&vivas.length){const T=document.createElement('div');T.className='ters';
   vivas.slice().sort((a,b)=>(a.min?resto(a):1e9)-(b.min?resto(b):1e9)).forEach(t=>{const r=resto(t),f=t.min&&r<=0;const d=document.createElement('div');const pr=t.min&&!f&&r<=120000;d.className='ter'+(f?' fin':'')+(pr?' pronto':'')+(t.min?'':' sin');
    d.innerHTML=`<span class="nm">${f?'⏰ ':ico(t.n)+' '}${esc(t.n)}</span>`+(t.min?`<span>${f?'¡TIEMPO! <small class="extra">+'+durS(-r)+'</small>':mmss(r)}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,100*r/(t.min*60000)))}%;background:hsl(${Math.round(120*Math.max(0,Math.min(1,r/(t.min*60000))))},78%,43%)"></i></div>`:'<div class="bar" style="background:none"></div>');
@@ -423,7 +435,7 @@ function render(){
  const otros=[...new Set(P().filter(p=>p.k&&p.k!==KINE).map(p=>p.k))];
  if(tabOn('ahora')){const L=$('lAhora');L.innerHTML='';
   {const mis=misP(),hoyN=mis.filter(p=>diaDe(p.lleg)===hoy()).length,ses=enSala().filter(mio).length,se=sinEvo().filter(mio).length;
-   const d=document.createElement('div');d.className='hoyb';d.innerHTML=`📋 Hoy: <b>${hoyN}</b> atendido${hoyN===1?'':'s'} · <b>${ses}</b> en sesión${se?` · <b>${se}</b> sin evolucionar`:''}`;L.appendChild(d)}
+   const d=document.createElement('div');d.className='hoyb';d.innerHTML=`${IC('resumen')} Hoy: <b>${hoyN}</b> atendido${hoyN===1?'':'s'} · <b>${ses}</b> en sesión${se?` · <b>${se}</b> sin evolucionar`:''}`;L.appendChild(d)}
   if(CODE&&otros.length){if(VER!=='yo'&&VER!=='todos'&&!otros.includes(VER))VER='yo';const tb=document.createElement('div');tb.className='kt';
    [['yo','👤 YO'],...otros.map(o=>[o,o]),['todos','👥 Todos']].forEach(([v,t])=>{const b=document.createElement('button');if(v!=='yo'&&v!=='todos')b.innerHTML=dotK(v)+esc(t);else b.textContent=t;if(VER===v)b.className='on';b.onclick=()=>{VER=v;render()};tb.appendChild(b)});L.appendChild(tb)}
   if(!A.length){const v=document.createElement('div');v.className='vacio';v.innerHTML=`<img src="logo.png" alt="" style="width:86px;opacity:.35;filter:brightness(.35)"><div style="margin:10px 0 4px;font-weight:800;font-size:16px;color:var(--t)">${E.length?'Nadie en sesión ahora':'Todavía no hay pacientes'}</div>${E.length?(E.length===1?'Te queda 1 para evolucionar abajo 👇':'Te quedan '+E.length+' para evolucionar abajo 👇'):'Empezá la jornada anotando el primero'}<br><button class="grande" style="margin-top:14px;padding:12px 22px">＋ Ingresar paciente</button>`;v.querySelector('button').onclick=()=>ir('ing');L.appendChild(v)}
@@ -437,10 +449,10 @@ function render(){
    b.innerHTML=`<b>🪑 ${l} · ${ps.length}</b><span>${ps.map(x=>esc(x.ap)).join(', ')||'Libre'}</span>`;b.onclick=()=>{if(ps.length)ir('ahora');else{selL=l;ir('ing')}};$('mCom').appendChild(b)})}
  if(tabOn('cons')){const L=$('lCons');const A2=enSala();const oc={};A2.forEach(p=>{if(p.lug)(oc[p.lug]=oc[p.lug]||[]).push(p)});
   const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length)return '';const t=v.sort((a,b)=>resto(a)-resto(b))[0],r=resto(t);return `<i class="${r<=0?'cf':r<=120000?'cp':''}">${esc(t.n)} ${r<=0?'¡TIEMPO!':mmss(r)}</i>`};
-  const cel=(l,txt)=>{const ps=oc[l]||[];const eqx=eqDe(l);return `<div class="cc${ps.length?' oc':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}"><b>${txt}</b>${eqx?`<em class="ceq">${esc(eqx)}</em>`:''}${ps.map(p=>`<small>${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
+  const cel=(l,txt)=>{const ps=oc[l]||[];const eqx=eqDe(l);return `<div class="cc${ps.length?' oc':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}"><b>${txt}</b>${eqx?`<em class="ceq">${eqH(eqx)}</em>`:''}${ps.map(p=>`<small>${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
   const sinL=A2.filter(p=>!p.lug||!lugInfo(p.lug));
-  L.innerHTML=`<div class="sec" style="margin:0">🏥 ${esc(GNOM||'Consultorio')} · ${A2.length} en sesión</div>
-   ${LAY().map(a=>{const ls=LUGS().filter(x=>x.a.id===a.id);return `<div class="grupo">${esc(a.n)}</div><div class="cg ${a.t==='c'?'c2':ls.length>=10?'c5':ls.length>=6?'c6':'c4'}">${ls.map(x=>cel(x.l,(x.l==='Magneto'?'🧲 ':x.l==='Gym'?'🏋️ ':'')+esc(a.t==='c'&&+a.c===1?x.nom:x.num))).join('')}</div>`}).join('')}
+  L.innerHTML=`<div class="sec" style="margin:0">${IC('consultorio')} ${esc(GNOM||'Consultorio')} · ${A2.length} en sesión</div>
+   ${LAY().map(a=>{const ls=LUGS().filter(x=>x.a.id===a.id);return `<div class="grupo">${IC(areaIco(a))} ${esc(a.n)}</div><div class="cg ${a.t==='c'?'c2':ls.length>=10?'c5':ls.length>=6?'c6':'c4'}">${ls.map(x=>cel(x.l,(x.l==='Magneto'?IC('magneto')+' ':x.l==='Gym'?IC('gym')+' ':'')+esc(a.t==='c'&&+a.c===1?x.nom:x.num))).join('')}</div>`}).join('')}
    ${sinL.length?`<div class="grupo">Sin lugar</div><div class="hoyb">${sinL.map(p=>esc(p.ap)+(p.k&&!mio(p)?' ('+esc(p.k)+')':'')).join(' · ')}</div>`:''}
    <div style="font-size:11.5px;color:var(--g);text-align:center;margin-top:4px">Solo para mirar · se actualiza solo</div>`}
  if(tabOn('jor')){const c={};enSala().forEach(p=>p.ter.forEach(t=>{if(!t.saq)c[t.n]=(c[t.n]||0)+1}));const orden=TER.filter(n=>c[n]);
