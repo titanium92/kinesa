@@ -287,6 +287,8 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 .sig{display:block;font-size:10.5px;font-weight:700;color:#2b4c7e;margin-top:2px}
 .tg{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:800}.tg.r{background:#fde4e4;color:#b43b30}.tg.a{background:#fff3dc;color:#9a6400}.tg.v{background:#e0f4ea;color:#17784a}.tg.b{background:#e6f0ff;color:#2b4c7e}
 button .ki,summary .ki,.inv .ki,td .ki{width:16px;height:16px;vertical-align:-3px}.ib{padding:6px 8px!important}.ib .ki{width:17px;height:17px}
+td.ord{white-space:nowrap}.mv{border:0;background:#eef4f3;color:#0f5a4c;border-radius:7px;width:26px;height:26px;font-size:11px;margin-right:3px;cursor:pointer}.mv:hover{background:#d6ebe5}
+tr.movida td{animation:movF .7s ease-out}@keyframes movF{from{background:#e3f4ee}}
 </style></head><body>
 <header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
 <?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700"><?= $IC('clinica') ?> <?= $h($clNom) ?></span><?php endif; ?>
@@ -337,9 +339,9 @@ button .ki,summary .ki,.inv .ki,td .ki{width:16px;height:16px;vertical-align:-3p
 </section>
 <?php if ($CL): ?><section><details><summary style="font-size:15px"><?= $IC('lugares') ?> Espacios del consultorio <span class="mut" style="font-weight:600">· nombres, cantidad y salas nuevas</span></summary>
 <form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="espacios">
-<table class="lay"><tr><th>Área</th><th>Cada espacio se llama</th><th>Cantidad</th><th>Tipo</th><th>Quitar</th></tr>
+<table class="lay"><tr><th style="width:64px">Orden</th><th>Área</th><th>Cada espacio se llama</th><th>Cantidad</th><th>Tipo</th><th>Quitar</th></tr>
 <?php foreach (array_merge($LAY, [['id' => '', 'n' => '', 'u' => '', 'c' => 1, 't' => 'i'], ['id' => '', 'n' => '', 'u' => '', 'c' => 1, 't' => 'c']]) as $i => $ar): ?>
-<tr<?= $ar['id'] === '' ? ' class="nueva"' : '' ?>><td><input type="hidden" name="ar[<?= $i ?>][id]" value="<?= $h($ar['id']) ?>"><input name="ar[<?= $i ?>][n]" value="<?= $h($ar['n']) ?>" maxlength="30" placeholder="<?= $ar['id'] === '' ? '+ nueva área (ej: Pileta)' : '' ?>"></td>
+<tr<?= $ar['id'] === '' ? ' class="nueva"' : '' ?>><td class="ord"><button type="button" class="mv" data-d="-1" title="Subir">▲</button><button type="button" class="mv" data-d="1" title="Bajar">▼</button></td><td><input type="hidden" name="ar[<?= $i ?>][id]" value="<?= $h($ar['id']) ?>"><input name="ar[<?= $i ?>][n]" value="<?= $h($ar['n']) ?>" maxlength="30" placeholder="<?= $ar['id'] === '' ? '+ nueva área (ej: Pileta)' : '' ?>"></td>
 <td><input name="ar[<?= $i ?>][u]" value="<?= $h($ar['u']) ?>" maxlength="20" placeholder="ej: Box, Camilla, Pileta"></td>
 <td><input type="number" name="ar[<?= $i ?>][c]" value="<?= (int)$ar['c'] ?>" min="1" max="40" style="width:70px"></td>
 <td><select name="ar[<?= $i ?>][t]"><option value="i"<?= $ar['t'] === 'i' ? ' selected' : '' ?>>Un paciente por espacio</option><option value="c"<?= $ar['t'] === 'c' ? ' selected' : '' ?>>Compartida (varios)</option></select></td>
@@ -492,9 +494,14 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if
   if(window.qrcode){const qr=qrcode(0,'M');qr.addData(q.dataset.qr);qr.make();b.innerHTML=qr.createSvgTag({cellSize:6,margin:2})}else b.textContent='No se pudo cargar el QR'}});
 let vivoBusy=0;async function vivo(){if(document.hidden||vivoBusy||document.getElementById('qrO').style.display==='flex')return;vivoBusy=1;try{const r=await fetch('/admin',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');
  if(!d.querySelector('.tabs')){location.reload();return}
- document.querySelectorAll('.tab').forEach(t=>{const n=d.getElementById(t.id);if(!n)return;if(t.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+ document.querySelectorAll('.tab').forEach(t=>{const n=d.getElementById(t.id);if(!n)return;if(t.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(t.querySelector('form[data-sucio]'))return;
   const abiertos=[...t.querySelectorAll('details')].map(x=>x.open);if(t.innerHTML!==n.innerHTML){t.innerHTML=n.innerHTML;t.querySelectorAll('details').forEach((x,i)=>{if(abiertos[i])x.open=true})}});
  const v=document.getElementById('vivo');if(v)v.textContent='en vivo · '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});tic()}catch(e){const v=document.getElementById('vivo');if(v)v.textContent='sin conexión, reintentando…'}vivoBusy=0}
+// formularios a medio editar: no los pisa la actualización en vivo
+document.addEventListener('input',e=>{const f=e.target.form;if(f)f.dataset.sucio=1});document.addEventListener('change',e=>{const f=e.target.form;if(f)f.dataset.sucio=1});
+// mover áreas ▲▼
+document.addEventListener('click',e=>{const b=e.target.closest('.mv');if(!b)return;const tr=b.closest('tr'),tb=tr.parentNode;const filas=[...tb.querySelectorAll('tr')].filter(x=>!x.querySelector('th'));const i=filas.indexOf(tr),j=i+(+b.dataset.d);if(j<0||j>=filas.length)return;
+ if(+b.dataset.d<0)tb.insertBefore(tr,filas[j]);else tb.insertBefore(tr,filas[j].nextSibling);tr.classList.remove('movida');void tr.offsetWidth;tr.classList.add('movida');const f=tr.closest('form');if(f){f.dataset.sucio=1;const g=f.querySelector('.prim');if(g)g.textContent='Guardar espacios (cambiaste el orden)'}});
 setInterval(vivo,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)vivo()});
 </script>
 </body></html>
