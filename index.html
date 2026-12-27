@@ -189,7 +189,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .vacio b .ki{width:40px;height:40px;opacity:.5}
 .btn .ki{width:17px;height:17px;vertical-align:-3px}
 #hoja .h,#lugO .h{animation:subeH .22s ease-out}#ingO .h,.ov .h{animation:bajaH .22s ease-out}@keyframes subeH{from{transform:translateY(30px);opacity:.4}}@keyframes bajaH{from{transform:translateY(-24px);opacity:.4}}
-.pcol{position:relative;overflow:hidden}.pcol::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc)}
+.pcol{position:relative;overflow:hidden;flex-shrink:0}.pcol::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc)}
 .card.pcol{padding-left:14px}
 .nro{display:inline-flex;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:#eef2f2;background:color-mix(in srgb,var(--pc) 17%,#fff);color:var(--pc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 30%,transparent);font-size:12px;font-weight:800;align-items:center;justify-content:center;margin-right:8px;font-variant-numeric:tabular-nums;vertical-align:2px;flex:none}
 .fc{padding:8px 10px 8px 13px!important;gap:10px!important;border-radius:12px!important;min-height:52px!important;align-items:center}
@@ -208,6 +208,9 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .fcm small .lnum{min-width:16px;height:16px;font-size:10.5px;margin-left:3px;border-radius:5px;padding:0 4px}
 .sect{display:flex;align-items:center;gap:0;margin:8px 2px 0;font-size:12px;font-weight:800;color:#17302f;text-transform:uppercase;letter-spacing:.05em;flex:none}
 .sect em{font-style:normal;margin-left:8px;background:#e3ecea;color:#4a6a68;border-radius:10px;padding:1px 8px;font-size:11px;letter-spacing:0}.sect::after{content:"";flex:1;height:1px;background:#dfe8e6;margin-left:10px}
+.lt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;height:38px;padding:0 6px;border-radius:9px;background:#eef2f2;background:color-mix(in srgb,var(--pc) 14%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 32%,transparent);color:var(--pc);flex:none;line-height:1}
+.lt small{font-size:8.5px;font-weight:800;letter-spacing:.06em;opacity:.85}.lt b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:1px}.lt.uno b{font-size:10.5px;letter-spacing:.05em}.lt.vac{opacity:.6}
+.ltb{display:inline-block;vertical-align:middle;margin-right:9px;cursor:pointer}.ltb .lt{height:34px;min-width:40px}.card .ap{display:flex;align-items:center}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -342,6 +345,7 @@ const ico=n=>IC(TICO[n]||'equipo');
 const EQK=[[/onda|diaterm|calor|termo|compresa|microonda/,'calor'],[/^us$|ultra/,'us'],[/tens|electro|corriente|interferen|^ems$|rusa/,'tens'],[/l[aá]ser/,'laser'],[/magnet/,'magneto'],[/infrarr|^ir$|l[aá]mpara/,'infrarrojo'],[/crio|fr[ií]o|hielo/,'crio'],[/bici/,'bici'],[/cinta/,'cinta'],[/pesa|mancuern|gym/,'gym']];
 function eqH(t){if(!t)return'';return t.split(/\s*[·,;\/+]\s*|\s+y\s+/).filter(Boolean).map(x=>{const k=x.trim().toLowerCase();const m=EQK.find(([r])=>r.test(k));return m?`<span class="eqi" title="${esc(x)}">${IC(m[1])}</span>`:`<span class="eqt">${esc(x)}</span>`}).join('')}
 const lugH=l=>{const x=lugInfo(l);if(!x)return esc(nomL(l));return x.t==='c'&&+x.a.c===1?`<span class="lun">${esc(x.nom)}</span>`:`<span class="lun">${esc(x.a.u)}</span><b class="lnum">${esc(x.num)}</b>`};
+const lugTag=l=>{const x=l&&lugInfo(l);if(!x)return '<span class="lt vac"><small>SIN</small><b>—</b></span>';const u=esc(String(x.a.u||'').split(/\s+/)[0].toUpperCase().slice(0,7));return x.t==='c'&&+x.a.c===1?`<span class="lt uno"><b>${esc(String(x.nom).split(/\s+/)[0].toUpperCase().slice(0,7))}</b></span>`:`<span class="lt"><small>${u}</small><b>${esc(x.num)}</b></span>`};
 const lugIco=l=>{const x=lugInfo(l);return x?areaIco(x.a):'pin'};
 const areaIco=a=>a.id==='Magneto'?'magneto':a.id==='Gym'?'gym':/camilla/i.test(a.n+a.u)?'camilla':/gym|gimnas/i.test(a.n)?'gym':a.t==='c'?'sala':'box';
 const MINS=[0,5,10,15,20];
@@ -505,8 +509,8 @@ function fila(p,lista,nro){const vivas=p.ter.filter(t=>!t.saq);const alerta=viva
  const ch=vivas.slice().sort((a,b)=>a.ini-b.ini).map(t=>{if(!t.min)return `<span class="tc sin">${ico(t.n)}<span class="tn">${esc(t.n)}</span><b>${durM(ahora()-t.ini)}</b></span>`;const r=resto(t),f=r<=0,fr=Math.max(0,Math.min(1,r/(t.min*60000))),hu=Math.round(120*fr);
   return `<span class="tc${f?' f':''}" style="--h:${hu}">${f?IC('alarma','alm'):ico(t.n)}<span class="tn">${esc(t.n)}</span><b>${f?'+'+durS(-r):mmss(r)}</b><i style="width:${Math.round(fr*100)}%"></i></span>`}).join('');
  const sig=p.sig&&p.sig.length?`<span class="fsig">→ ${esc(p.sig[0].n)}${p.sig.length>1?' +'+(p.sig.length-1):''}</span>`:'';
- const sub=[p.lug?IC(lugIco(p.lug))+' '+lugH(p.lug):'',!mio(p)&&p.k?IC('kine')+' '+esc(tituloN(p.k)):'',IC('reloj')+' '+durM(ahora()-p.lleg)].filter(Boolean).join('<i class="sep"></i>');
- c.innerHTML=`<span class="nro">${nro||''}</span><div class="fcm"><b class="fn">${esc(p.ap)}</b><small>${sub}</small></div><div class="fts">${ch||'<span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i></span>'}${sig}</div>`;
+ const sub=[!mio(p)&&p.k?IC('kine')+' '+esc(tituloN(p.k)):'',IC('reloj')+' '+durM(ahora()-p.lleg)].filter(Boolean).join('<i class="sep"></i>');
+ c.innerHTML=`${lugTag(p.lug)}<div class="fcm"><b class="fn">${esc(p.ap)}</b><small>${sub}</small></div><div class="fts">${ch||'<span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i></span>'}${sig}</div>`;
  c.onclick=()=>{ABIERTO=p.id;render()};lista.appendChild(c)}
 const eqDe=l=>(YO&&YO.equipos&&YO.equipos[l])||'';
 let lP=null;
@@ -537,7 +541,7 @@ const pcol=p=>{let h=0;const x=String(p.id);for(let i=0;i<x.length;i++)h=(h*31+x
 function tarjeta(p,lista,nro){const c=document.createElement('div');const vivas=p.ter.filter(t=>!t.saq);const alerta=vivas.some(t=>t.min&&resto(t)<=0);
  const pronto=!alerta&&vivas.some(t=>t.min&&resto(t)>0&&resto(t)<=120000);const espera=!p.sal&&!vivas.length;
  c.className='card pcol'+(p.sal?' evo':'')+(alerta?' fin':'')+(pronto?' pronto':'')+(espera?' espera':'');c.style.setProperty('--pc',pcol(p));const mins=Math.floor(((p.sal||ahora())-p.lleg)/60000);
- c.innerHTML=`<div class="ap">${nro?`<span class="nro">${nro}</span>`:''}${esc(p.ap)}${!mio(p)?` <span class="kk">${IC('kine')} ${esc(p.k)}</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(p.lug==='Magneto'?`<button class="lu btnl mag">${IC('magneto')} Magneto${magT(p)}</button>`:`<button class="lu btnl${p.lug?'':' vacio2'}"${eqDe(p.lug)?` title="${esc(eqDe(p.lug))}"`:''}>${p.lug?IC(lugIco(p.lug))+' '+lugH(p.lug)+(eqDe(p.lug)?' <span class="lueq">'+eqH(eqDe(p.lug))+'</span>':''):IC('pin')+' Lugar'}</button>`)}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">${IC('reloj')} ${durM(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
+ c.innerHTML=`<div class="ap">${p.sal?'':`<span class="ltb">${lugTag(p.lug)}</span>`}${esc(p.ap)}${!mio(p)?` <span class="kk">${IC('kine')} ${esc(p.k)}</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(p.lug==='Magneto'?`<button class="lu btnl mag">${IC('magneto')} Magneto${magT(p)}</button>`:`<button class="lu btnl${p.lug?'':' vacio2'}"${eqDe(p.lug)?` title="${esc(eqDe(p.lug))}"`:''}>${p.lug?(eqDe(p.lug)?'<span class="lueq">'+eqH(eqDe(p.lug))+'</span>':IC('pin')+' Cambiar'):IC('pin')+' Lugar'}</button>`)}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">${IC('reloj')} ${durM(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
  const borrarT=t=>accion('Borraste '+t.n+' de '+p.ap,()=>{const i=p.ter.indexOf(t);if(i>=0)p.ter.splice(i,1);salioMag(p)});
  const hechas=p.ter.filter(t=>t.saq);if(!p.sal&&hechas.length){const d=document.createElement('div');d.className='hechas';hechas.slice().sort((a,b)=>a.ini-b.ini).forEach(t=>{const e=document.createElement('s');e.innerHTML=`✓ ${esc(t.n)} ${durS(t.saq-t.ini)}`;const x=document.createElement('button');x.className='bx';x.title='Borrar (me equivoqué)';x.textContent='✕';x.onclick=()=>borrarT(t);e.appendChild(x);d.appendChild(e)});c.appendChild(d)}
  if(!p.sal&&vivas.length){const T=document.createElement('div');T.className='ters';
@@ -550,7 +554,7 @@ function tarjeta(p,lista,nro){const c=document.createElement('div');const vivas=
   const del=document.createElement('button');del.className='bx';del.textContent='✕';del.title='Quitar';del.onclick=()=>accion('Quitaste '+x.n+' de lo que sigue',()=>{p.sig=p.sig.filter(y=>y!==x);if(!p.sig.length)delete p.sig});
   e.appendChild(go);e.appendChild(del);d.appendChild(e)});c.appendChild(d)}
  if(p.sal&&p.ter.length){const d=document.createElement('div');d.className='pills';d.textContent=p.ter.map(t=>t.n+(t.min?' '+Math.round(t.min)+"'":'')).join(' · ');c.appendChild(d)}
- const bl=c.querySelector('.btnl');if(bl)bl.onclick=()=>abrirLug(p);c.querySelector('.ap').onclick=()=>abrirEd(p);
+ const bl=c.querySelector('.btnl');if(bl)bl.onclick=()=>abrirLug(p);c.querySelector('.ap').onclick=()=>abrirEd(p);{const lb=c.querySelector('.ltb');if(lb)lb.onclick=e=>{e.stopPropagation();abrirLug(p)}}
  const ac=document.createElement('div');ac.className='acc';const bt=(t,cl,f)=>{const b=document.createElement('button');b.textContent=t;if(cl)b.className=cl;b.onclick=f;ac.appendChild(b)};
  if(!p.sal){bt('＋ Terapia','ter2',()=>abrirHoja(p));bt('Fin sesión','fin',()=>finSesion(p));const sp=document.createElement('span');sp.style.flex='1';ac.appendChild(sp);if(COMP)bt('▴','',()=>{ABIERTO=null;render()})}
  else{bt('↩ Volvió','ter2',()=>accion(p.ap+' volvió a sesión',()=>{p.sal=0}));bt('✓ Evolucioné','ev',()=>evolucionar(p))}
