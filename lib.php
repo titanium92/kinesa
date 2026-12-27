@@ -20,7 +20,7 @@ function n7db(): PDO {
 function n7q(string $sql, array $p = []): PDOStatement { $st = n7db()->prepare($sql); $st->execute($p); return $st; }
 // Tablas de Kinesa (se crean solas la primera vez)
 function nkInstalar(PDO $pdo): void {
-    $marca = sys_get_temp_dir() . '/kinesa-tablas-' . md5(DB_NAME . DB_HOST) . '-v4';
+    $marca = sys_get_temp_dir() . '/kinesa-tablas-' . md5(DB_NAME . DB_HOST) . '-v5';
     if (is_file($marca)) return;
     $o = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
     foreach ([
@@ -36,6 +36,9 @@ function nkInstalar(PDO $pdo): void {
     ] as $sql) $pdo->exec($sql);
     try { $pdo->exec("ALTER TABLE n7k_grupos ADD COLUMN clinica_id INT NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE nk_clinicas ADD COLUMN layout TEXT NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE n7k_online2 ADD COLUMN ua VARCHAR(220) NULL, ADD COLUMN ip VARCHAR(45) NULL"); } catch (Throwable $e) {}
+    $pdo->exec("CREATE TABLE IF NOT EXISTS nk_ipgeo (ip VARCHAR(45) PRIMARY KEY, lugar VARCHAR(120) NOT NULL, t BIGINT NOT NULL) $o");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS nk_trafico (dia CHAR(10) PRIMARY KEY, req INT NOT NULL DEFAULT 0, bin BIGINT NOT NULL DEFAULT 0, bout BIGINT NOT NULL DEFAULT 0) $o");
     @touch($marca);
 }
 function n7sesion(): void {
@@ -46,7 +49,31 @@ function n7sesion(): void {
 function n7https(): bool { return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'); }
 function n7csrf(): string { n7sesion(); if (empty($_SESSION['n7_csrf'])) $_SESSION['n7_csrf'] = bin2hex(random_bytes(16)); return $_SESSION['n7_csrf']; }
 function n7csrfOk(?string $t): bool { n7sesion(); return !empty($_SESSION['n7_csrf']) && is_string($t) && hash_equals($_SESSION['n7_csrf'], $t); }
-function n7json(int $c, $o): never { http_response_code($c); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($o, JSON_UNESCAPED_UNICODE); exit; }
+function n7json(int $c, $o): never { http_response_code($c); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); $j = json_encode($o, JSON_UNESCAPED_UNICODE); echo $j; nkTrafico(strlen($j)); exit; }
+// tráfico de la app (lo que piden y reciben los celus por la API), por día
+function nkTrafico(int $out): void { try { if (!function_exists('n7db')) return; $d = gmdate('Y-m-d', time() - 3 * 3600); $in = (int)($_SERVER['CONTENT_LENGTH'] ?? 0) + 400; $out += 300;
+    n7q('INSERT INTO nk_trafico (dia, req, bin, bout) VALUES (?, 1, ?, ?) ON DUPLICATE KEY UPDATE req = req + 1, bin = bin + VALUES(bin), bout = bout + VALUES(bout)', [$d, $in, $out]); } catch (Throwable $e) {} }
+function nkIP(): string { foreach (['HTTP_CF_CONNECTING_IP', 'REMOTE_ADDR'] as $k) { $v = trim((string)($_SERVER[$k] ?? '')); if ($v !== '' && filter_var($v, FILTER_VALIDATE_IP)) return $v; } return ''; }
+// qué aparato es, a partir del navegador
+function nkDispo(?string $ua): array { $ua = (string)$ua; if ($ua === '') return ['t' => '?', 'n' => 'Sin datos', 'i' => 'celular'];
+    $br = preg_match('/Edg\//', $ua) ? 'Edge' : (preg_match('/OPR\//', $ua) ? 'Opera' : (preg_match('/SamsungBrowser/', $ua) ? 'Samsung Internet' : (preg_match('/Firefox\//', $ua) ? 'Firefox' : (preg_match('/Chrome\//', $ua) ? 'Chrome' : (preg_match('/Safari\//', $ua) ? 'Safari' : 'Navegador')))));
+    if (preg_match('/; wv\)|KinesaApp/', $ua)) return ['t' => 'Celular', 'n' => 'App Kinesa (Android)', 'i' => 'celular'];
+    if (preg_match('/Android[^;)]*;\s*([^;)]+)/', $ua, $m)) { $mod = trim($m[1]); $mod = ($mod === 'K' || stripos($mod, 'Linux') !== false) ? '' : ' · ' . $mod; return ['t' => preg_match('/Mobile/', $ua) ? 'Celular' : 'Tablet', 'n' => 'Android' . $mod . ' · ' . $br, 'i' => 'celular']; }
+    if (preg_match('/iPhone/', $ua)) return ['t' => 'Celular', 'n' => 'iPhone · ' . $br, 'i' => 'celular'];
+    if (preg_match('/iPad/', $ua)) return ['t' => 'Tablet', 'n' => 'iPad · ' . $br, 'i' => 'celular'];
+    $so = preg_match('/Windows/', $ua) ? 'Windows' : (preg_match('/Mac OS X|Macintosh/', $ua) ? 'Mac' : (preg_match('/CrOS/', $ua) ? 'Chromebook' : (preg_match('/Linux/', $ua) ? 'Linux' : 'PC')));
+    return ['t' => 'PC', 'n' => $so . ' · ' . $br, 'i' => 'pc']; }
+// ubicación aproximada de una IP (ciudad, provincia, país), guardada para no preguntar dos veces
+function nkGeo(string $ip, bool $buscar = true): string {
+    if ($ip === '') return ''; if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return 'Red local';
+    try { $r = n7q('SELECT lugar FROM nk_ipgeo WHERE ip = ?', [$ip])->fetchColumn(); if ($r !== false) return (string)$r; } catch (Throwable $e) { return ''; }
+    if (!$buscar) return '';
+    $j = null; $url = 'http://ip-api.com/json/' . rawurlencode($ip) . '?fields=status,city,regionName,country&lang=es';
+    if (function_exists('curl_init')) { $c = curl_init($url); curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 2, CURLOPT_CONNECTTIMEOUT => 2]); $j = json_decode((string)curl_exec($c), true); curl_close($c); }
+    else { $j = json_decode((string)@file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 2]])), true); }
+    $l = (is_array($j) && ($j['status'] ?? '') === 'success') ? implode(', ', array_filter([$j['city'] ?? '', $j['regionName'] ?? '', $j['country'] ?? ''])) : '';
+    try { n7q('REPLACE INTO nk_ipgeo (ip, lugar, t) VALUES (?, ?, ?)', [$ip, mb_substr($l, 0, 120), (int)(microtime(true) * 1000)]); } catch (Throwable $e) {}
+    return $l; }
 function n7b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
 function n7b64ud(string $s): string { return (string)base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4)); }
 function n7ecPublico($k): string { $d = openssl_pkey_get_details($k)['ec']; return "\x04" . str_pad($d['x'], 32, "\0", STR_PAD_LEFT) . str_pad($d['y'], 32, "\0", STR_PAD_LEFT); }

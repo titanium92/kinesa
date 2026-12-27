@@ -27,7 +27,7 @@ if ($a === 'online') {   // quién tiene la app: verde = usándola, naranja = au
     $fuera = !empty($b['fuera']) ? 1 : 0;
     $ins = fn() => $fuera
         ? n7q('UPDATE n7k_online2 SET oculto = 1, t = ? WHERE dev = ?', [$t, $dev])
-        : n7q('INSERT INTO n7k_online2 (dev, nombre, grupo, t, oculto) VALUES (?, ?, ?, ?, 0) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), grupo = VALUES(grupo), t = VALUES(t), oculto = 0', [$dev, $nom, $g, $t]);
+        : n7q('INSERT INTO n7k_online2 (dev, nombre, grupo, t, oculto, ua, ip) VALUES (?, ?, ?, ?, 0, ?, ?) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), grupo = VALUES(grupo), t = VALUES(t), oculto = 0, ua = VALUES(ua), ip = VALUES(ip)', [$dev, $nom, $g, $t, mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 220), nkIP()]);
     try { $ins(); } catch (Throwable $e) { $mk(); $ins(); }   // la tabla se crea sola la primera vez
     if ($fuera) n7json(200, ['ok' => true]);
     if (random_int(1, 50) === 1) n7q('DELETE FROM n7k_online2 WHERE t < ?', [$t - 7 * 86400000]);

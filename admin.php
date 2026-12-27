@@ -80,7 +80,7 @@ $hace = function (int $v) use ($t) { $m = (int)round(($t - $v) / 60000); return 
 $fecha = fn($v) => gmdate('d/m H:i', (int)($v / 1000) - 3 * 3600);
 // --- acciones (cada una revisa que lo que toca sea de tu clínica)
 $ok = ''; $link = null;
-$base = (n7https() ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.\-:]/', '', $_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/index.html';
+$base = (n7https() ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.\-:]/', '', $_SERVER['HTTP_HOST'] ?? '') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/inicio';
 $grupoMio = function (string $c) use ($SUPER, $CL) { if (!preg_match('/^[A-Z2-9]{10}$/', $c)) return null; $g = n7q('SELECT * FROM n7k_grupos WHERE code = ?', [$c])->fetch() ?: null; if (!$g) return $SUPER ? ['code' => $c, 'clinica_id' => null] : null; return ($SUPER || (int)$g['clinica_id'] === $CL) ? $g : null; };
 $usuMio = function ($id) use ($SUPER, $CL, $ADM) { $u = n7q('SELECT * FROM nk_usuarios WHERE id = ?', [(int)$id])->fetch() ?: null; if (!$u) return null; if (!$SUPER && (int)$u['clinica_id'] !== $CL) return null; return $u; };
 $nuevoCodigo = function () use ($t) { $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -173,7 +173,7 @@ if (!empty($_SESSION['nk_link'])) { $link = $_SESSION['nk_link']; unset($_SESSIO
 $gmeta = []; foreach ($q('SELECT code, nombre, miembros, clinica_id FROM n7k_grupos' . ($CL ? ' WHERE clinica_id = ' . (int)$CL : '')) as $r) $gmeta[$r['code']] = ['n' => $r['nombre'], 'm' => [], 'cl' => (int)$r['clinica_id']];
 $grupos = array_values(array_filter($q('SELECT code, data, t FROM n7k_sync ORDER BY t DESC LIMIT 500'), fn($g) => isset($gmeta[$g['code']]) || ($SUPER && !$CL)));
 $gh = []; foreach ($grupos as $g) $gh[substr(sha1('kinesa' . $g['code']), 0, 12)] = $g['code'];
-$dev = array_values(array_filter($q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 ORDER BY t DESC LIMIT 500'), fn($r) => isset($gh[$r['grupo']]) || ($SUPER && !$CL)));
+$dev = array_values(array_filter($q('SELECT dev, nombre, grupo, t, oculto, ua, ip FROM n7k_online2 ORDER BY t DESC LIMIT 500'), fn($r) => isset($gh[$r['grupo']]) || ($SUPER && !$CL)));
 $est = fn($r) => ((!$r['oculto'] && $r['t'] > $t - 32000) || ($r['oculto'] && $r['t'] > $t - 180000)) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');   // al salir de la app queda verde 3 min
 $LAY = nkLayout($CL ?: 0); $LUG = nkLugares($LAY);
 $IC = fn($n, $c = '') => '<svg class="ki' . ($c ? ' ' . $c : '') . '" aria-hidden="true"><use href="img/iconos.svg#' . $n . '"/></svg>';
@@ -289,11 +289,15 @@ table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;pa
 button .ki,summary .ki,.inv .ki,td .ki{width:16px;height:16px;vertical-align:-3px}.ib{padding:6px 8px!important}.ib .ki{width:17px;height:17px}
 td.ord{white-space:nowrap}.mv{border:0;background:#eef4f3;color:#0f5a4c;border-radius:7px;width:26px;height:26px;font-size:11px;margin-right:3px;cursor:pointer}.mv:hover{background:#d6ebe5}
 tr.movida td{animation:movF .7s ease-out}@keyframes movF{from{background:#e3f4ee}}
+.fest{font-size:12px;font-weight:700;margin:1px 0 7px;color:#6b8584}.fest.on{color:#2e9e5b}.fest.aus{color:#c27a00}.fest.off{color:#b44a40}
+.apa{display:inline-grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center}.apa .ki{grid-row:span 2;width:20px;height:20px;color:#0f5a4c}.apa small{color:#6b8584;font-size:11.5px}
+.trd{display:flex;gap:10px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}.trc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;font-size:11.5px}.trc b{font-size:12px}.trc span{color:#17302f;font-weight:700}.trc small{color:#8a9b9a}
+.trb{width:28px;height:90px;background:#eef4f3;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}.trb i{display:block;width:100%;background:linear-gradient(#1fa58c,#0f5a4c);border-radius:6px 6px 0 0}
 </style></head><body>
 <header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
 <?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700"><?= $IC('clinica') ?> <?= $h($clNom) ?></span><?php endif; ?>
 <div class="s"><?= $h($yo['nombre']) ?> · <a href="/admin?salir=1" style="color:#fff">salir</a><br><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
-<nav class="tabs"><a href="#consultorio"><?= $IC('consultorio') ?> Consultorio</a><a href="#resumen"><?= $IC('resumen') ?> Resumen</a><a href="#kines"><?= $IC('kine') ?> Kines</a><a href="#grupos"><?= $IC('grupo') ?> Grupos</a><a href="#fisios"><?= $IC('celular') ?> Dispositivos</a><?php if ($SUPER): ?><a href="#clinicas"><?= $IC('clinica') ?> Clínicas</a><?php endif; ?></nav>
+<nav class="tabs"><a href="#consultorio"><?= $IC('consultorio') ?> Consultorio</a><a href="#resumen"><?= $IC('resumen') ?> Resumen</a><a href="#kines"><?= $IC('kine') ?> Kines</a><a href="#grupos"><?= $IC('grupo') ?> Grupos</a><a href="#fisios"><?= $IC('celular') ?> Dispositivos</a><?php if ($SUPER): ?><a href="#clinicas"><?= $IC('clinica') ?> Clínicas</a><a href="#servidor"><?= $IC('servidor') ?> Servidor</a><?php endif; ?></nav>
 <main>
 <?php if ($ok): ?><div class="ok"><?= $h($ok) ?></div><?php endif; ?>
 <?php if ($link): ?><section class="lnk"><h2><span class="kb"><?= $IC('link') ?></span> Link para <?= $h($link['n']) ?> <span class="mut">· usuario «<?= $h($link['u']) ?>»</span></h2>
@@ -307,8 +311,8 @@ tr.movida td{animation:movF .7s ease-out}@keyframes movF{from{background:#e3f4ee
 <div class="fis">
 <?php foreach ($fis as $k => $f): $a = $act[$k] ?? []; $ss = $a['sala'] ?? []; $cn = $gh[$f['g']] ?? ''; ?>
  <div class="fi <?= $f['e'] ?>"><div class="fh"><span class="d <?= $f['e'] ?>"></span><b><?= $h($f['n'] ?: 'Sin nombre') ?></b><span class="mut"><?= $cn ? $h($gmeta[$cn]['n'] ?? 'grupo') : 'sin grupo' ?></span></div>
-  <div class="mut" style="margin:2px 0 6px"><?= ['on' => '<span class="d on"></span>usando la app', 'aus' => '<span class="d aus"></span>ausente · ' . $h($hace($f['t'])), 'off' => '<span class="d off"></span>desconectado · ' . $h($hace($f['t']))][$f['e']] ?><?= !empty($a['u']) ? ' · último movimiento ' . $h($hace((int)$a['u'])) : '' ?></div>
-  <?php if ($ss): ?><div class="mut" style="font-weight:700;margin-bottom:3px">Atendiendo <?= count($ss) ?>:</div>
+  <div class="fest <?= $f['e'] ?>"><?= ['on' => 'En la app ahora', 'aus' => 'Salió de la app ' . $h($hace($f['t'])), 'off' => 'Desconectado · ' . $h($hace($f['t']))][$f['e']] ?></div>
+  <?php if ($ss): ?>
    <?php foreach ($ss as $p): ?><div class="fp"><b><?= $h($p['ap'] ?? '') ?></b><?= !empty($p['lug']) ? ' <span class="mut">' . $h($nomL($p['lug'])) . '</span>' : '' ?>
     <?php $hay = 0; foreach ($p['ter'] ?? [] as $x) { if (!empty($x['saq'])) continue; $hay = 1; if (!empty($x['min'])) echo '<span class="chip cd" data-fin="' . ((int)$x['ini'] + (int)round((float)$x['min'] * 60000)) . '" data-tot="' . (int)round((float)$x['min'] * 60000) . '">' . $h($x['n'] ?? '') . ' <b>…</b></span>'; else echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; }
      if (!$hay) echo '<span class="mut">' . $IC('espera') . ' esperando</span>'; ?></div><?php endforeach; ?>
@@ -400,12 +404,14 @@ tr.movida td{animation:movF .7s ease-out}@keyframes movF{from{background:#e3f4ee
 </div>
 <div class="tab" id="fisios">
 <section><h2><span class="kb"><?= $IC('celular') ?></span> Dispositivos</h2>
-<table><tr><th>Estado</th><th>Fisio</th><th>Grupo</th><th>Última vez</th><th></th></tr>
-<?php foreach ($dev as $r): $e = $est($r); $c = $gh[$r['grupo']] ?? ''; ?>
+<table><tr><th>Estado</th><th>Fisio</th><th>Aparato</th><th>IP · ubicación</th><th>Grupo</th><th>Última vez</th><th></th></tr>
+<?php $geoN = 0; foreach ($dev as $r): $e = $est($r); $c = $gh[$r['grupo']] ?? ''; $ap = nkDispo($r['ua'] ?? null); $ip = (string)($r['ip'] ?? ''); $geo = $ip !== '' ? nkGeo($ip, $geoN < 3) : ''; if ($ip !== '' && $geo === '') $geoN++; ?>
 <tr><td><span class="d <?= $e ?>"></span><?= ['on' => 'usando', 'aus' => 'ausente', 'off' => 'desconectado'][$e] ?></td><td><b><?= $h($r['nombre'] ?: '—') ?></b> <span class="mut mono"><?= $h(substr($r['dev'], 0, 6)) ?></span></td>
+<td><span class="apa"><?= $IC($ap['i']) ?><b><?= $h($ap['t']) ?></b><small><?= $h($ap['n']) ?></small></span></td>
+<td><?= $ip !== '' ? '<span class="mono">' . $h($ip) . '</span>' . ($geo !== '' ? '<br><small class="mut">' . $h($geo) . '</small>' : '') : '<span class="mut">— (se ve cuando vuelva a abrir la app)</span>' ?></td>
 <td><?= $c ? '<span class="chip mono">' . $h($mask($c)) . '</span>' : ($r['grupo'] ? '<span class="mut">grupo borrado</span>' : '<span class="mut">sin sincronizar</span>') ?></td><td><?= $h($hace((int)$r['t'])) ?></td>
 <td><form method="post" onsubmit="return confirm('¿Quitar este dispositivo de la lista?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="olvidar"><input type="hidden" name="dev" value="<?= $h($r['dev']) ?>"><button>Quitar</button></form></td></tr>
-<?php endforeach; if (!$dev): ?><tr><td colspan="5" class="mut">Nadie abrió la app todavía.</td></tr><?php endif; ?></table></section>
+<?php endforeach; if (!$dev): ?><tr><td colspan="7" class="mut">Nadie abrió la app todavía.</td></tr><?php endif; ?></table></section>
 </div>
 <div class="tab" id="grupos">
 <section><h2><span class="kb"><?= $IC('ingresar') ?></span> Crear grupo o turno</h2>
@@ -477,6 +483,48 @@ tr.movida td{animation:movF .7s ease-out}@keyframes movF{from{background:#e3f4ee
 <td class="acc2"><a class="sec" href="/admin?cl=<?= $cid ?>#consultorio">Ver</a>
  <form method="post" class="inl" onsubmit="return confirm('¿Borrar «<?= $h($c['nombre']) ?>» con TODOS sus grupos y cuentas?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><button class="ib" title="Borrar"><?= $IC('borrar') ?></button></form></td></tr>
 <?php endforeach; if (!$clinicas): ?><tr><td colspan="4" class="mut">Creá la primera clínica.</td></tr><?php endif; ?></table></section>
+</div>
+<?php
+ // ---- recursos del servidor ----
+ $fmt = fn($b) => $b >= 1073741824 ? number_format($b / 1073741824, 2, ',', '.') . ' GB' : ($b >= 1048576 ? number_format($b / 1048576, 1, ',', '.') . ' MB' : number_format($b / 1024, 0, ',', '.') . ' KB');
+ $tb = []; try { $tb = $q("SELECT table_name n, COALESCE(data_length,0)+COALESCE(index_length,0) b, COALESCE(table_rows,0) r FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY b DESC"); } catch (Throwable $e) {}
+ $dbT = array_sum(array_map(fn($x) => (int)$x['b'], $tb));
+ $arch = 0; $nArch = 0; try { $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__, FilesystemIterator::SKIP_DOTS)); foreach ($it as $f) { if (strpos($f->getPathname(), '/.git') !== false) continue; $arch += $f->getSize(); $nArch++; } } catch (Throwable $e) {}
+ $tr = []; try { $tr = $q("SELECT dia, req, bin, bout FROM nk_trafico ORDER BY dia DESC LIMIT 14"); } catch (Throwable $e) {}
+ $hoyT = $tr[0] ?? null; $sem = array_slice($tr, 0, 7); $semB = array_sum(array_map(fn($x) => (int)$x['bin'] + (int)$x['bout'], $sem)); $semR = array_sum(array_map(fn($x) => (int)$x['req'], $sem));
+ $mxB = max(1, ...array_map(fn($x) => (int)$x['bin'] + (int)$x['bout'], $sem ?: [['bin' => 0, 'bout' => 0]]));
+ $sy = []; try { $sy = $q("SELECT s.code, LENGTH(s.data) b, g.nombre FROM n7k_sync s LEFT JOIN n7k_grupos g ON g.code = s.code ORDER BY b DESC LIMIT 20"); } catch (Throwable $e) {}
+ $ld = function_exists('sys_getloadavg') ? @sys_getloadavg() : null;
+ $ndev = count(array_filter($dev, fn($r) => $est($r) !== 'off'));
+?>
+<div class="tab" id="servidor">
+<section><h2><span class="kb"><?= $IC('servidor') ?></span> Recursos</h2>
+<div class="kp">
+ <div><b><?= $fmt($dbT) ?></b><span>base de datos · <?= count($tb) ?> tablas</span></div>
+ <div><b><?= $fmt($arch) ?></b><span>archivos del sitio · <?= $nArch ?> archivos</span></div>
+ <div><b><?= $hoyT ? $fmt((int)$hoyT['bin'] + (int)$hoyT['bout']) : '0 KB' ?></b><span>tráfico de la app hoy · <?= $hoyT ? number_format((int)$hoyT['req'], 0, ',', '.') : 0 ?> pedidos</span></div>
+ <div><b><?= $fmt($semB) ?></b><span>tráfico últimos 7 días · <?= number_format($semR, 0, ',', '.') ?> pedidos</span></div>
+</div>
+<p class="mut" style="margin-top:10px">El tráfico cuenta lo que mandan y reciben los celus con la app (sincronizar, avisos, conectados). El total oficial del plan, con las visitas a la página, lo ves en Hostinger → Sitios web → kinesa.online.</p></section>
+<section><h2><span class="kb"><?= $IC('resumen') ?></span> Tráfico por día</h2>
+<?php if (!$sem): ?><div class="mut">Todavía no hay datos: se empiezan a contar desde esta versión.</div><?php else: ?>
+<div class="trd"><?php foreach (array_reverse($sem) as $x): $b = (int)$x['bin'] + (int)$x['bout']; ?>
+ <div class="trc"><div class="trb"><i style="height:<?= max(3, round(100 * $b / $mxB)) ?>%"></i></div><b><?= $fmt($b) ?></b><span><?= $h(substr($x['dia'], 8, 2) . '/' . substr($x['dia'], 5, 2)) ?></span><small><?= number_format((int)$x['req'], 0, ',', '.') ?> ped.</small></div>
+<?php endforeach; ?></div>
+<p class="mut" style="margin-top:8px">Promedio por pedido: <?= $semR ? $fmt($semB / $semR) : '—' ?> · aparatos con la app abierta ahora o hace poco: <?= $ndev ?>.</p><?php endif; ?></section>
+<section><h2><span class="kb"><?= $IC('servidor') ?></span> Base de datos</h2>
+<table><tr><th>Tabla</th><th>Para qué es</th><th>Filas</th><th>Tamaño</th></tr>
+<?php $para = ['n7k_sync' => 'pacientes del día de cada grupo', 'n7k_online2' => 'aparatos conectados', 'n7k_avisos' => 'avisos al celu', 'nk_usuarios' => 'cuentas', 'nk_tokens' => 'sesiones abiertas', 'nk_clinicas' => 'clínicas y sus espacios', 'nk_lugares' => 'equipos de cada espacio', 'n7k_grupos' => 'grupos / turnos', 'n7_clave' => 'ajustes internos', 'nk_ipgeo' => 'ubicación de las IP', 'nk_trafico' => 'tráfico por día'];
+ foreach ($tb as $x): ?><tr><td class="mono"><?= $h($x['n']) ?></td><td class="mut"><?= $h($para[$x['n']] ?? '') ?></td><td><?= number_format((int)$x['r'], 0, ',', '.') ?></td><td><?= $fmt((int)$x['b']) ?></td></tr><?php endforeach; ?></table>
+<?php if ($sy): ?><p class="mut" style="margin:10px 0 4px">Datos de cada grupo (pacientes del día, se limpian solos):</p>
+<table><?php foreach ($sy as $x): ?><tr><td><?= $h($x['nombre'] ?: 'grupo sin nombre') ?></td><td><?= $fmt((int)$x['b']) ?></td></tr><?php endforeach; ?></table><?php endif; ?></section>
+<section><h2><span class="kb"><?= $IC('config') ?></span> Servidor web</h2>
+<table>
+<tr><td>PHP</td><td><?= $h(PHP_VERSION) ?></td></tr>
+<tr><td>Memoria de esta página</td><td><?= $fmt(memory_get_peak_usage(true)) ?><?= ini_get('memory_limit') === '-1' ? ' (sin límite)' : ' de ' . $h((string)ini_get('memory_limit')) . ' permitidos' ?></td></tr>
+<?php if (is_array($ld)): ?><tr><td>Carga del servidor (1 · 5 · 15 min)</td><td><?= $h(implode(' · ', array_map(fn($v) => number_format($v, 2, ',', '.'), $ld))) ?></td></tr><?php endif; ?>
+<tr><td>Base de datos</td><td><?= $h((string)(n7db()->getAttribute(PDO::ATTR_SERVER_VERSION) ?? '')) ?></td></tr>
+</table></section>
 </div>
 <?php endif; ?>
 </main>

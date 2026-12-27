@@ -238,25 +238,27 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .cc i{display:flex!important;flex-direction:column;align-items:center;line-height:1.05;margin-top:2px;white-space:nowrap}
 .cc i u{text-decoration:none;font-size:9px;font-weight:800;letter-spacing:.06em;opacity:.85}.cc i b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
 .cc i.cs b{font-size:11px;font-weight:700}
-/* casillas del consultorio */
-.cc{position:relative;display:flex!important;flex-direction:column;align-items:stretch;text-align:left!important;gap:3px;min-height:64px!important;padding:6px 7px 8px!important;border-radius:12px!important;border:1.5px solid #e1e9e8!important;background:#fff!important;box-shadow:0 1px 2px #0000000a;overflow:hidden}
-.cc.libre{background:#f9fbfb!important;border-style:dashed!important;border-color:#d6e1e0!important;box-shadow:none}
-.cc.libre .ccn{color:#9db1af}.ccl{font-size:10px;color:#b3c3c1;font-weight:700;margin-top:auto}
-.cc.oc:not(.comp){background:color-mix(in srgb,var(--pc) 9%,#fff)!important;border-color:color-mix(in srgb,var(--pc) 35%,#fff)!important}
-.cc.oc:not(.comp)::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pc)}
-.cch{display:flex;align-items:center;gap:4px;min-height:16px}.ccn{font-size:12.5px;font-weight:800;color:#2f4a48;font-variant-numeric:tabular-nums}
-.cch .ceq{margin-left:auto;display:flex!important;gap:1px}.cch .ceq .eqt{display:none}.cch .ceq .eqi{padding:0 1px}.cch .ceq .ki{width:12px;height:12px}
-.ccap{font-size:11.5px;font-weight:800;color:#17302f;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
-.ccd{display:flex;align-items:baseline;gap:4px;line-height:1;color:#2f6b5e}.ccd u{text-decoration:none;font-size:9px;font-weight:800;letter-spacing:.06em;opacity:.8}.ccd b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
-.ccd.cp{color:#c27000}.ccd.cf{color:#c2402c}.ccd.cs b{font-size:11px;font-weight:700}.ccd.cz{font-size:10px;color:#a08a3c;font-weight:700}
-.ccbar{position:absolute;left:4px;right:0;bottom:0;height:3px;background:#0000000d}.ccbar i{display:block;height:100%}
-.cck{margin-left:auto;width:16px;height:16px;border-radius:50%;background:#eee6ff;color:#6b3fc4;font-size:8px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.cc.vto{background:#fdeeec!important;border-color:#e08b80!important;box-shadow:0 0 0 1px #d6453333}.cc.vto::before{background:#d64533!important}.cc.vto .ccap{color:#a8281a}
-.cc.ajeno{opacity:.92}
-.cc.comp{min-height:52px!important}.ccr{position:relative;display:flex;align-items:center;gap:7px;padding:5px 7px 5px 10px;border-radius:8px;background:color-mix(in srgb,var(--pc) 9%,#fff);cursor:pointer}
-.ccr>i{position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--pc)}.ccr .ccap{flex:1}.ccr .cck{margin-left:0}
-.cc .vac{color:#b3c3c1;font-size:11.5px;font-weight:700;text-align:center;margin:auto}
+/* casillas del consultorio: centradas y simples */
+.cc{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center!important;gap:3px;min-height:70px!important;padding:17px 4px 8px!important;border-radius:12px!important;border:1.5px solid #dfe8e7!important;background:#fff!important;overflow:hidden;box-shadow:none}
+.cch{position:absolute;left:6px;right:5px;top:4px;display:flex;align-items:center;gap:3px;min-height:0}
+.ccn{font-size:10.5px;font-weight:800;color:#8aa09e;font-variant-numeric:tabular-nums}
+.cch .ceq{margin-left:auto;display:flex!important;gap:1px}.cch .ceq .eqt{display:none}.cch .ceq .eqi{padding:0;background:none}.cch .ceq .ki{width:11px;height:11px}
+.cc.libre{background:#f8fafa!important;border-color:#e6eeed!important}.cc.libre .cch{position:static;justify-content:center}.cc.libre .ccn{font-size:15px;color:#b4c4c2}.cc.libre{padding:6px 4px!important}.ccl{display:none}
+.cc.oc:not(.comp){background:#eef7f4!important;border-color:#bfe0d4!important}
+.ccap{max-width:100%;font-size:11px;font-weight:800;color:#17302f;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1;padding:0 2px}
+.ccd{display:inline-flex;align-items:center;gap:3px;border-radius:7px;padding:2px 6px;background:#d9efe7;color:#0f5a4c;line-height:1.1;white-space:nowrap}
+.ccd u{text-decoration:none;font-size:8.5px;font-weight:800;letter-spacing:.05em;opacity:.75}.ccd b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.ccd.cp{background:#ffefcf;color:#a35f00}.ccd.cf{background:#fbd9d3;color:#b3301c}.ccd.cs{background:#e6f0ee}.ccd.cs b{font-size:10.5px}.ccd.cz{background:none;color:#a08a3c;font-size:10px;font-weight:700}
+.ccbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#00000008}.ccbar i{display:block;height:100%}
+.cck{width:15px;height:15px;border-radius:50%;background:#eee6ff;color:#6b3fc4;font-size:7.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}.cch .cck{margin-left:auto}.cch .ceq+.cck,.cch .cck+.ceq{margin-left:2px}
+.cc.oc.pr{background:#fff7e6!important;border-color:#f3d39b!important}
+.cc.vto,.cc.oc.vto{background:#fdeeec!important;border-color:#e8a296!important}.cc.vto .ccap{color:#a8281a}
+.cc.comp{min-height:50px!important;padding:6px!important;align-items:stretch;justify-content:flex-start}
+.ccr{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:8px;background:#eef7f4;cursor:pointer;text-align:left}.ccr+.ccr{margin-top:4px}
+.ccr>i{display:none}.ccr .ccap{flex:1;text-align:left;font-size:11.5px}
+.cc .vac{color:#b3c3c1;font-size:11.5px;font-weight:700;margin:auto}
 .cc:not(.comp) .ccd{flex-direction:column;align-items:flex-start;gap:1px}.cc:not(.comp) .ccd b{font-size:12.5px}
+.cc:not(.comp) .ccd{gap:0!important;padding:2px 7px!important}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -455,7 +457,7 @@ function avisar(p,t){beep();try{if(!SUB&&'Notification'in window&&Notification.p
 // ---- pestañas
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>b.dataset.t==='ing'?(selL=null,abrirIng()):ir(b.dataset.t));
 const tabOn=t=>t==='ing'?$('ingO').classList.contains('on'):$('t-'+t).classList.contains('on');
-function ir(t){if(t==='ing')return abrirIng();document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));render()}
+function ir(t){if(t==='ing')return abrirIng();try{localStorage.setItem('kinesa_tab',t)}catch(e){}document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));render()}
 function abrirIng(){PARA='';{const e=$('iLugSel');const vis=$('secLug')&&getComputedStyle($('secLug')).display!=='none';e.hidden=!(selL&&!vis);if(selL)e.innerHTML=IC(lugIco(selL))+' Lugar: <b>'+esc(nomL(selL))+'</b>'}$('iHo').value=hm(ahora());armarIng();chk();$('ingO').classList.add('on');setTimeout(()=>$('iAp').focus(),60)}
 function cerrarIng(){$('ingO').classList.remove('on');$('iAp').blur();render()}
 $('ingO').onclick=e=>{if(e.target.id==='ingO')cerrarIng()};
@@ -680,7 +682,8 @@ const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length){const g=p.te
    if(!ps.length)body=txt?`<span class="ccl">libre</span>`:'<span class="vac">Sin pacientes aún</span>';
    else if(comp)body=ps.map(p=>{const d=dat(p);return `<div class="ccr" data-pid="${esc(String(p.id))}" style="--pc:${pcol(p)}"><i></i><span class="ccap">${esc(p.ap)}</span>${kin(p)}${tag(d)}</div>`}).join('');
    else{const p=ps[0],d=dat(p);body=`<span class="ccap">${esc(p.ap)}</span>${tag(d)}${d.f!=null?`<span class="ccbar"><i style="width:${Math.round(d.f*100)}%;background:hsl(${Math.round(120*d.f)},62%,45%)"></i></span>`:''}`}
-   return `<div class="cc${ps.length?' oc':' libre'}${comp?' comp':''}${vto?' vto':''}${aj?' ajeno':''}" data-l="${esc(l)}"${ps.length===1&&!comp?` data-pid="${esc(String(ps[0].id))}" style="--pc:${pcol(ps[0])}"`:''}>
+   const pr=!vto&&ps.some(p=>p.ter.some(t=>!t.saq&&t.min&&resto(t)>0&&resto(t)<=120000));
+   return `<div class="cc${ps.length?' oc':' libre'}${comp?' comp':''}${vto?' vto':''}${pr?' pr':''}${aj?' ajeno':''}" data-l="${esc(l)}"${ps.length===1&&!comp?` data-pid="${esc(String(ps[0].id))}"`:''}>
     ${txt||eqx||(!comp&&ps.length)?`<div class="cch">${txt?`<span class="ccn">${txt}</span>`:'<span></span>'}${!comp&&ps.length?kin(ps[0]):''}${eqx?`<em class="ceq">${eqH(eqx)}</em>`:''}</div>`:''}${body}</div>`};
   const sinL=A2.filter(p=>!p.lug||!lugInfo(p.lug));
   L.innerHTML=`<div class="sec" style="margin:0">${IC('consultorio')} ${esc(GNOM||'Consultorio')} · ${A2.length} en sesión</div>
@@ -743,7 +746,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='92';
+const KVER='94';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
@@ -815,4 +818,7 @@ addEventListener('contextmenu',e=>{if(e.target.tagName!=='INPUT')e.preventDefaul
 ['gesturestart','gesturechange'].forEach(t=>addEventListener(t,e=>e.preventDefault()));
 addEventListener('selectstart',e=>{if(e.target.tagName!=='INPUT')e.preventDefault()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
+
+// al recargar, volver a la pestaña donde estabas
+try{const tb=localStorage.getItem('kinesa_tab');if(tb&&tb!=='ahora'&&document.getElementById('t-'+tb))setTimeout(()=>ir(tb),0)}catch(e){}
 </script></body></html>

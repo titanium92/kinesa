@@ -2,7 +2,7 @@
 // Kinesa · envío de los avisos programados (lo llama cron.php cada minuto).
 // Si hay avisos para el próximo minuto, se queda revisando cada 5 s para que lleguen en hora.
 declare(strict_types=1);
-const NK_URL = '/index.html';
+const NK_URL = '/inicio';
 function nkTabla(): void {
     static $ok = false; if ($ok) return;
     n7db()->exec("CREATE TABLE IF NOT EXISTS n7k_avisos (id BIGINT AUTO_INCREMENT PRIMARY KEY, ep_hash CHAR(40) NOT NULL, endpoint VARCHAR(700) NOT NULL, p256dh VARCHAR(200) NOT NULL,

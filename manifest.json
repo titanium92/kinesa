@@ -1,7 +1,7 @@
 {
  "name": "Kinesa",
  "short_name": "Kinesa",
- "start_url": "/index.html",
+ "start_url": "/inicio",
  "scope": "/",
  "display": "fullscreen",
  "orientation": "portrait",
