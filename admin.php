@@ -136,6 +136,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && n7csrfOk($_POST['csrf'] ?? null)) {
         $ok = $u['nombre'] . ($on ? ' volvió a tener acceso.' : ' quedó desactivado: ya no puede entrar.');
     }
     if ($a === 'borrar_kine' && ($u = $usuMio($_POST['id'] ?? 0)) && (!$ADM || (int)$u['id'] !== (int)$ADM['id'])) { n7q('DELETE FROM nk_tokens WHERE usuario_id = ?', [$u['id']]); n7q('DELETE FROM nk_usuarios WHERE id = ?', [$u['id']]); $ok = 'Cuenta de ' . $u['nombre'] . ' borrada.'; }
+    if ($a === 'espacios' && $CL) {
+        $viejo = array_column(nkLayout($CL), null, 'id'); $nuevo = []; $ids = [];
+        foreach ((array)($_POST['ar'] ?? []) as $r) {
+            $id = (string)($r['id'] ?? ''); $n = mb_substr(trim((string)($r['n'] ?? '')), 0, 30);
+            if (!empty($r['del']) || $n === '') continue;
+            if ($id === '' || !isset($viejo[$id])) { do { $id = 'x' . substr(bin2hex(random_bytes(2)), 0, 3) . '-'; } while (isset($viejo[$id]) || in_array($id, $ids, true)); }
+            $ids[] = $id; $u = mb_substr(trim((string)($r['u'] ?? '')), 0, 20) ?: $n;
+            $nuevo[] = ['id' => $id, 'n' => $n, 'u' => $u, 'c' => max(1, min(40, (int)($r['c'] ?? 1))), 't' => ($r['t'] ?? 'i') === 'c' ? 'c' : 'i'];
+            if (count($nuevo) >= 20) break;
+        }
+        if (!$nuevo) $ok = 'Tiene que quedar al menos un área.';
+        else { n7q('UPDATE nk_clinicas SET layout = ? WHERE id = ?', [json_encode($nuevo, JSON_UNESCAPED_UNICODE), $CL]); $ok = 'Espacios guardados. Los kines los ven en la app en menos de un minuto.'; }
+    }
+    if ($a === 'equipos' && $CL) {
+        $lug = array_keys(nkLugares(nkLayout($CL)));
+        foreach ($lug as $l) { $v = mb_substr(trim(preg_replace('/\s+/', ' ', (string)($_POST['eq'][$l] ?? ''))), 0, 80);
+            if ($v === '') n7q('DELETE FROM nk_lugares WHERE clinica_id = ? AND lugar = ?', [$CL, $l]); else n7q('INSERT INTO nk_lugares (clinica_id, lugar, equipos) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE equipos = VALUES(equipos)', [$CL, $l, $v]); }
+        $ok = 'Equipos de los boxes guardados. Los kines los ven en la app en menos de un minuto.';
+    }
     // pasar un paciente a otro kine del mismo grupo
     if ($a === 'pasar' && ($g = $grupoMio((string)($_POST['code'] ?? '')))) {
         $pid = (string)($_POST['pid'] ?? ''); $k = nkNorm((string)($_POST['k'] ?? ''), 20);
@@ -156,6 +175,8 @@ $grupos = array_values(array_filter($q('SELECT code, data, t FROM n7k_sync ORDER
 $gh = []; foreach ($grupos as $g) $gh[substr(sha1('kinesa' . $g['code']), 0, 12)] = $g['code'];
 $dev = array_values(array_filter($q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 ORDER BY t DESC LIMIT 500'), fn($r) => isset($gh[$r['grupo']]) || ($SUPER && !$CL)));
 $est = fn($r) => (!$r['oculto'] && $r['t'] > $t - 32000) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');
+$LAY = nkLayout($CL ?: 0); $LUG = nkLugares($LAY);
+$EQ = []; if ($CL) foreach ($q('SELECT lugar, equipos FROM nk_lugares WHERE clinica_id = ' . (int)$CL) as $r) $EQ[$r['lugar']] = $r['equipos'];
 $usuarios = $q('SELECT * FROM nk_usuarios' . ($CL ? ' WHERE clinica_id = ' . (int)$CL : '') . ' ORDER BY rol, nombre');
 $inv = fn($c, $n) => $base;
 $avisos = $q('SELECT COUNT(*) n, MIN(cuando) prox FROM n7k_avisos'); $av = $avisos[0] ?? ['n' => 0, 'prox' => null];
@@ -194,7 +215,7 @@ foreach ($dev as $r) { if ($r['t'] < $t - 12 * 3600000) continue; $k = $r['grupo
     if (!isset($fis[$k]) || $rk > $fis[$k]['r'] || ($rk === $fis[$k]['r'] && $r['t'] > $fis[$k]['t'])) $fis[$k] = ['n' => $r['nombre'], 'g' => $r['grupo'], 'e' => $e, 'r' => $rk, 't' => (int)$r['t']]; }
 uasort($fis, fn($a, $b) => [$b['r'], $b['t']] <=> [$a['r'], $a['t']]);
 $ocup = []; foreach ($sala as $p) if (!empty($p['lug'])) $ocup[$p['lug']][] = $p;
-$nomL = fn($l) => $l === 'Gym' || $l === 'Magneto' ? $l : ($l[0] === 'B' ? 'Box ' . substr($l, 1) : 'Camilla ' . substr($l, 1));
+$nomL = fn($l) => $LUG[$l]['nom'] ?? $l;
 $prom = $tot['min'] ? round(array_sum($tot['min']) / count($tot['min'])) : '–';
 $on = count(array_filter($dev, fn($r) => $est($r) === 'on')); $aus = count(array_filter($dev, fn($r) => $est($r) === 'aus'));
 $csrf = n7csrf(); $mask = fn($c) => substr($c, 0, 3) . '··-··' . substr($c, -2);
@@ -233,6 +254,22 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
 .inl{display:inline-flex;gap:4px;align-items:center;margin:1px}.inl input{border:1.5px solid #d4dfdf;border-radius:8px;padding:6px 8px;font:inherit}.acc2{white-space:nowrap}
 .clsel{margin-left:14px}.clsel select{border:0;border-radius:9px;padding:7px 10px;font:inherit;font-weight:700;background:#ffffff22;color:#fff}.clsel option{color:#17302f}
 .lnk{border:2px solid #9fd6b4;background:#f4fbf6}.lurl{background:#fff;border:1.5px dashed #9fd6b4;border-radius:9px;padding:9px;word-break:break-all;font-size:12.5px;-webkit-user-select:all;user-select:all}
+.mapa2{padding:0;overflow:hidden}.mapa2>.mtit,.mapa2>.mg{margin-left:14px;margin-right:14px}.mapa2>.mg:last-child{margin-bottom:14px}
+.mbanner{background:linear-gradient(110deg,#0d4a40 0%,#125b50 55%,#1c7a68 100%);background-size:cover;background-position:center;color:#fff;padding:18px 18px 16px;min-height:96px;display:flex;align-items:flex-end;position:relative}
+.mbanner::after{content:"";position:absolute;right:18px;top:12px;width:70px;height:70px;background:url(logo.png) center/contain no-repeat;opacity:.18}
+.mbanner h2{color:#fff;font-size:19px;margin:0}.mb2{font-size:13px;opacity:.92;margin-top:4px}.mb2 b{font-size:15px}
+.mtit{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;margin:14px 0 6px;color:#17302f}
+.cel{border:1.5px dashed #cfdcdb;border-radius:12px;padding:8px;min-height:62px;text-align:left;background:#fafcfc;transition:.2s;display:flex;flex-direction:column;gap:4px}
+.cel .ct{display:flex;justify-content:space-between;align-items:center}.cel .ct b{font-size:15px;color:#6b8584}.lib{font-size:10.5px;color:#9fb3b1;font-weight:700}
+.cel.oc{border:1.5px solid #9fd6c4;background:linear-gradient(160deg,#ffffff,#e6f5ef);box-shadow:0 2px 8px #125b5014}.cel.oc .ct b{color:#125b50}
+.cel.pronto{border-color:#f0a020;background:linear-gradient(160deg,#fff,#fff3dd)}.cel.fin{border-color:#e9a08f;background:linear-gradient(160deg,#fff,#fff1ec);animation:celp 1.8s ease-in-out infinite alternate}@keyframes celp{to{box-shadow:0 0 0 3px #e9a08f55}}
+.cp{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center}.cpn{font-weight:800;font-size:13px;color:#17302f}.cpk{font-size:10.5px;font-weight:800;background:#eee6ff;color:#6b3fc4;border-radius:6px;padding:1px 6px}
+.cel .chip{font-size:11px;padding:1px 6px}.cnt{background:#125b50;color:#fff;border-radius:10px;font-size:11px;font-weight:800;padding:1px 7px}
+.cel.sala{min-height:76px}.cel.sala.magneto.oc{background:linear-gradient(160deg,#fff,#efe6ff);border-color:#cdb8f3}.cel.sala.gym.oc{background:linear-gradient(160deg,#fff,#e8efff);border-color:#b9cbf4}
+.eq{font-size:10.5px;font-weight:700;color:#4a6a68;background:#eef4f3;border-radius:6px;padding:2px 6px;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eqg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}.eqg label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#4a6a68}.eqg label span{min-width:74px}.eqg input{flex:1;border:1.5px solid #d4dfdf;border-radius:8px;padding:7px 8px;font:inherit;font-weight:500;min-width:0}
+.mind{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}.mcomp{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+table.lay input,table.lay select{border:1.5px solid #d4dfdf;border-radius:8px;padding:7px 8px;font:inherit;width:100%}table.lay tr.nueva input{border-style:dashed}
 </style></head><body>
 <header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
 <?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700">🏢 <?= $h($clNom) ?></span><?php endif; ?>
@@ -261,13 +298,44 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
  </div>
 <?php endforeach; if (!$fis): ?><div class="mut">Nadie abrió Kinesa en las últimas 12 horas.</div><?php endif; ?>
 </div></section>
-<section><h2>🏥 Consultorio ahora <span class="mut" style="font-weight:600">· <?= count($sala) ?> en sesión</span></h2>
-<?php foreach (['Boxes' => array_map(fn($i) => 'B' . $i, range(1, 15)), 'Camillas gym' => array_map(fn($i) => 'C' . $i, range(1, 6)), 'Salas' => ['Magneto', 'Gym']] as $tit => $ls): ?>
- <div class="mut" style="font-weight:700;margin:6px 0 4px"><?= $h($tit) ?></div><div class="mg <?= $tit === 'Salas' ? 'm2' : ($tit === 'Boxes' ? 'm5' : 'm6') ?>">
- <?php foreach ($ls as $l): $ps = $ocup[$l] ?? []; ?><div class="cel<?= $ps ? ' oc' : '' ?>"><b><?= $h($tit === 'Salas' ? $l : substr($l, 1)) ?></b><?php foreach ($ps as $p): ?><small><?= $h($p['ap'] ?? '') ?><?= !empty($p['k']) ? ' · ' . $h($p['k']) : '' ?></small><?php endforeach; ?></div><?php endforeach; ?>
+<section class="mapa2"><div class="mbanner"<?= is_file(__DIR__ . '/img/banner_consultorio.jpg') ? ' style="background-image:linear-gradient(90deg,#0d4a40ee 0%,#125b50aa 45%,#125b5000 100%),url(img/banner_consultorio.jpg?v=' . filemtime(__DIR__ . '/img/banner_consultorio.jpg') . ')"' : '' ?>>
+ <div><h2>🏥 Consultorio ahora</h2><div class="mb2"><b><?= count($sala) ?></b> en sesión · <b><?= count(array_filter(array_keys($ocup), fn($k) => ($LUG[$k]['t'] ?? 'i') === 'i')) ?></b> espacios ocupados · <b><?= count($pend) ?></b> sin evolucionar</div></div></div>
+<?php foreach ($LAY as $ar): $ls = array_keys(array_filter($LUG, fn($x) => $x['a'] === $ar['id'])); $nOc = count(array_filter($ls, fn($l) => !empty($ocup[$l]))); $comp = $ar['t'] === 'c'; ?>
+ <div class="mtit"><span><?= $comp ? '🏢' : '🛏️' ?> <?= $h($ar['n']) ?><?= $comp ? ' <span class="mut" style="font-weight:600">· compartida</span>' : '' ?></span><span class="mut"><?= $comp ? array_sum(array_map(fn($l) => count($ocup[$l] ?? []), $ls)) . ' pacientes' : $nOc . '/' . count($ls) . ' ocupados' ?></span></div>
+ <div class="mg <?= $comp ? 'mcomp' : 'mind' ?>">
+ <?php foreach ($ls as $l): $ps = $ocup[$l] ?? [];
+   $estado = ''; foreach ($ps as $p) { $r = $resto($p); if ($r <= 0) { $estado = ' fin'; break; } if ($r <= 120000) $estado = ' pronto'; } ?>
+  <div class="cel<?= $ps ? ' oc' : '' ?><?= $estado ?><?= $comp ? ' sala' : '' ?><?= $l === 'Magneto' ? ' magneto' : '' ?>">
+   <div class="ct"><b><?= $comp ? ($l === 'Magneto' ? '🧲 ' : ($l === 'Gym' ? '🏋️ ' : '')) . $h($LUG[$l]['nom']) : $h($LUG[$l]['num']) ?></b><?php if (!$ps): ?><span class="lib">libre</span><?php elseif ($comp): ?><span class="cnt"><?= count($ps) ?></span><?php endif; ?></div>
+   <?php if (!empty($EQ[$l])): ?><div class="eq">🧰 <?= $h($EQ[$l]) ?></div><?php endif; ?>
+   <?php foreach ($ps as $p): $prox = null; foreach ($p['ter'] ?? [] as $x) if (empty($x['saq']) && !empty($x['min'])) { $fin = (int)$x['ini'] + (int)round((float)$x['min'] * 60000); if (!$prox || $fin < $prox[0]) $prox = [$fin, $x]; } ?>
+    <div class="cp"><span class="cpn"><?= $h($p['ap'] ?? '') ?></span><?php if (!empty($p['k'])): ?><span class="cpk"><?= $h($p['k']) ?></span><?php endif; ?>
+    <?php if ($prox): ?><span class="chip cd" data-fin="<?= $prox[0] ?>" data-tot="<?= (int)round((float)$prox[1]['min'] * 60000) ?>"><?= $h($prox[1]['n'] ?? '') ?> <b>…</b></span><?php elseif (!array_filter($p['ter'] ?? [], fn($x) => empty($x['saq']))): ?><span class="mut" style="font-size:11px">esperando 💤</span><?php endif; ?></div>
+   <?php endforeach; ?>
+  </div>
+ <?php endforeach; ?>
  </div>
 <?php endforeach; ?>
+<?php $sinL = array_filter($sala, fn($p) => empty($p['lug']) || !isset($LUG[$p['lug']])); if ($sinL): ?><div class="mtit"><span>📋 Sin lugar</span><span class="mut"><?= count($sinL) ?></span></div><div class="mut" style="margin:0 14px 14px"><?= $h(implode(' · ', array_map(fn($p) => ($p['ap'] ?? '') . (!empty($p['k']) ? ' (' . $p['k'] . ')' : ''), $sinL))) ?></div><?php endif; ?>
 </section>
+<?php if ($CL): ?><section><details><summary style="font-size:15px">🏗 Espacios del consultorio <span class="mut" style="font-weight:600">· nombres, cantidad y salas nuevas</span></summary>
+<form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="espacios">
+<table class="lay"><tr><th>Área</th><th>Cada espacio se llama</th><th>Cantidad</th><th>Tipo</th><th>Quitar</th></tr>
+<?php foreach (array_merge($LAY, [['id' => '', 'n' => '', 'u' => '', 'c' => 1, 't' => 'i'], ['id' => '', 'n' => '', 'u' => '', 'c' => 1, 't' => 'c']]) as $i => $ar): ?>
+<tr<?= $ar['id'] === '' ? ' class="nueva"' : '' ?>><td><input type="hidden" name="ar[<?= $i ?>][id]" value="<?= $h($ar['id']) ?>"><input name="ar[<?= $i ?>][n]" value="<?= $h($ar['n']) ?>" maxlength="30" placeholder="<?= $ar['id'] === '' ? '+ nueva área (ej: Pileta)' : '' ?>"></td>
+<td><input name="ar[<?= $i ?>][u]" value="<?= $h($ar['u']) ?>" maxlength="20" placeholder="ej: Box, Camilla, Pileta"></td>
+<td><input type="number" name="ar[<?= $i ?>][c]" value="<?= (int)$ar['c'] ?>" min="1" max="40" style="width:70px"></td>
+<td><select name="ar[<?= $i ?>][t]"><option value="i"<?= $ar['t'] === 'i' ? ' selected' : '' ?>>Un paciente por espacio</option><option value="c"<?= $ar['t'] === 'c' ? ' selected' : '' ?>>Compartida (varios)</option></select></td>
+<td><?= $ar['id'] !== '' ? '<input type="checkbox" name="ar[' . $i . '][del]" value="1">' : '' ?></td></tr>
+<?php endforeach; ?></table>
+<p class="mut" style="margin-top:6px">Ej.: «Boxes» con 15 espacios «Box» (un paciente cada uno) · «Magneto», 1 espacio, compartida. Si quitás un área con pacientes adentro, esos pacientes quedan «sin lugar».</p>
+<button class="prim" style="margin-top:8px">Guardar espacios</button></form></details></section>
+<section><details><summary style="font-size:15px">🧰 Equipos de cada espacio <span class="mut" style="font-weight:600">· aparatología fija (ej: Onda corta, US)</span></summary>
+<form method="post" style="margin-top:10px"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="equipos">
+<div class="eqg"><?php foreach ($LUG as $l => $x): ?>
+ <label><span><?= $h($x['nom']) ?></span><input name="eq[<?= $h($l) ?>]" value="<?= $h($EQ[$l] ?? '') ?>" maxlength="80" placeholder="—"></label>
+<?php endforeach; ?></div><button class="prim" style="margin-top:10px">Guardar equipos</button></form></details></section>
+<?php elseif ($SUPER): ?><section class="mut">Para armar los espacios y cargar los equipos de una clínica, elegila arriba.</section><?php endif; ?>
 <section><h2>⏱ En sesión</h2>
 <table><tr><th>Paciente</th><th>Fisio</th><th>Lugar</th><th>Terapias</th><th>Llegó</th><th>En sesión</th><th>Pasar a</th></tr>
 <?php foreach ($sala as $p): ?>
@@ -383,7 +451,7 @@ button.prim{background:#125b50;color:#fff;padding:10px 14px;font-size:14px;justi
  <input name="admin" placeholder="Admin: nombre en la app (opcional)" maxlength="20"><input name="usuario" placeholder="Admin: usuario (opcional)" maxlength="30" autocapitalize="none">
  <button class="prim">Crear clínica</button></form></section>
 <section><h2>🏢 Clínicas</h2>
-<table><tr><th>Clínica</th><th>Grupos</th><th>Cuentas</th><th></th></tr>
+<table><tr><th>Nombre</th><th>Grupos</th><th>Cuentas</th><th></th></tr>
 <?php foreach ($clinicas as $c): $cid = (int)$c['id']; $ng = (int)($q('SELECT COUNT(*) n FROM n7k_grupos WHERE clinica_id = ' . $cid)[0]['n'] ?? 0); $nu = (int)($q('SELECT COUNT(*) n FROM nk_usuarios WHERE clinica_id = ' . $cid)[0]['n'] ?? 0); ?>
 <tr><td><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="renombrar_clinica"><input type="hidden" name="id" value="<?= $cid ?>"><input name="nombre" value="<?= $h($c['nombre']) ?>" maxlength="80" style="font-weight:700"> <button class="sec">Guardar</button></form></td>
 <td><?= $ng ?></td><td><?= $nu ?></td>

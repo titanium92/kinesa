@@ -20,7 +20,7 @@ function n7db(): PDO {
 function n7q(string $sql, array $p = []): PDOStatement { $st = n7db()->prepare($sql); $st->execute($p); return $st; }
 // Tablas de Kinesa (se crean solas la primera vez)
 function nkInstalar(PDO $pdo): void {
-    $marca = sys_get_temp_dir() . '/kinesa-tablas-' . md5(DB_NAME . DB_HOST) . '-v2';
+    $marca = sys_get_temp_dir() . '/kinesa-tablas-' . md5(DB_NAME . DB_HOST) . '-v4';
     if (is_file($marca)) return;
     $o = 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
     foreach ([
@@ -31,9 +31,11 @@ function nkInstalar(PDO $pdo): void {
         "CREATE TABLE IF NOT EXISTS n7k_avisos (id BIGINT AUTO_INCREMENT PRIMARY KEY, ep_hash CHAR(40) NOT NULL, endpoint VARCHAR(700) NOT NULL, p256dh VARCHAR(200) NOT NULL, auth VARCHAR(60) NOT NULL, tag VARCHAR(60) NOT NULL, cuando BIGINT NOT NULL, titulo VARCHAR(120) NOT NULL, texto VARCHAR(300) NOT NULL, KEY (cuando), KEY (ep_hash)) $o",
         "CREATE TABLE IF NOT EXISTS nk_clinicas (id INT AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(80) NOT NULL, creado BIGINT NOT NULL) $o",
         "CREATE TABLE IF NOT EXISTS nk_usuarios (id INT AUTO_INCREMENT PRIMARY KEY, clinica_id INT NOT NULL, usuario VARCHAR(30) NOT NULL UNIQUE, nombre VARCHAR(20) NOT NULL, rol VARCHAR(10) NOT NULL DEFAULT 'kine', grupo CHAR(10) NULL, pass_hash VARCHAR(255) NULL, activo TINYINT NOT NULL DEFAULT 1, inv_hash CHAR(64) NULL, inv_exp BIGINT NULL, creado BIGINT NOT NULL, ultimo BIGINT NULL, KEY (clinica_id)) $o",
+        "CREATE TABLE IF NOT EXISTS nk_lugares (clinica_id INT NOT NULL, lugar VARCHAR(10) NOT NULL, equipos VARCHAR(80) NOT NULL, PRIMARY KEY (clinica_id, lugar)) $o",
         "CREATE TABLE IF NOT EXISTS nk_tokens (hash CHAR(64) PRIMARY KEY, usuario_id INT NOT NULL, creado BIGINT NOT NULL, ultimo BIGINT NOT NULL, KEY (usuario_id)) $o",
     ] as $sql) $pdo->exec($sql);
     try { $pdo->exec("ALTER TABLE n7k_grupos ADD COLUMN clinica_id INT NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE nk_clinicas ADD COLUMN layout TEXT NULL"); } catch (Throwable $e) {}
     @touch($marca);
 }
 function n7sesion(): void {
@@ -108,8 +110,27 @@ function nkYo(bool $obligatorio = true): ?array {
 function nkYoPublico(array $u): array {
     $cl = n7q('SELECT id, nombre FROM nk_clinicas WHERE id = ?', [$u['clinica_id']])->fetch() ?: null;
     $g = $u['grupo'] ? (n7q('SELECT code, nombre FROM n7k_grupos WHERE code = ?', [$u['grupo']])->fetch() ?: null) : null;
-    return ['usuario' => $u['usuario'], 'nombre' => $u['nombre'], 'rol' => $u['rol'], 'clinica' => $cl ? ['id' => (int)$cl['id'], 'nombre' => $cl['nombre']] : null, 'grupo' => $g ? ['code' => $g['code'], 'nombre' => $g['nombre']] : null];
+    $lay = nkLayout($cl ? (int)$cl['id'] : 0);
+    $eq = []; if ($cl) foreach (n7q('SELECT lugar, equipos FROM nk_lugares WHERE clinica_id = ?', [$cl['id']])->fetchAll() as $r) $eq[$r['lugar']] = $r['equipos'];
+    return ['usuario' => $u['usuario'], 'nombre' => $u['nombre'], 'rol' => $u['rol'], 'clinica' => $cl ? ['id' => (int)$cl['id'], 'nombre' => $cl['nombre']] : null, 'grupo' => $g ? ['code' => $g['code'], 'nombre' => $g['nombre']] : null, 'equipos' => (object)$eq, 'layout' => $lay];
 }
 // link para activar la cuenta o resetear la contraseña (vale 7 días, una sola vez)
 function nkInvitar(int $uid): string { $tok = bin2hex(random_bytes(16)); n7q('UPDATE nk_usuarios SET inv_hash = ?, inv_exp = ? WHERE id = ?', [hash('sha256', $tok), nkAhora() + 7 * 86400000, $uid]); return $tok; }
 function nkFallos(string $que): array { $f = sys_get_temp_dir() . '/nk-' . $que . '-' . md5($_SERVER['REMOTE_ADDR'] ?? ''); $l = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; return [$f, array_values(array_filter($l, fn($x) => $x > time() - 900))]; }
+
+// ---------- espacios del consultorio (cada clínica arma los suyos) ----------
+// área: id · n (nombre del área) · u (nombre de cada espacio) · c (cantidad) · t ('i' = un paciente por espacio, 'c' = compartida)
+function nkLayoutDef(): array { return [
+    ['id' => 'B', 'n' => 'Boxes', 'u' => 'Box', 'c' => 15, 't' => 'i'], ['id' => 'C', 'n' => 'Camillas del gym', 'u' => 'Camilla', 'c' => 6, 't' => 'i'],
+    ['id' => 'Magneto', 'n' => 'Magneto', 'u' => 'Magneto', 'c' => 1, 't' => 'c'], ['id' => 'Gym', 'n' => 'Gym', 'u' => 'Gym', 'c' => 1, 't' => 'c']]; }
+function nkLayout(int $cid): array {
+    if (!$cid) return nkLayoutDef();
+    try { $j = n7q('SELECT layout FROM nk_clinicas WHERE id = ?', [$cid])->fetchColumn(); } catch (Throwable $e) { $j = null; }
+    $l = $j ? json_decode((string)$j, true) : null; return is_array($l) && $l ? $l : nkLayoutDef();
+}
+// código de cada espacio: área de 1 lugar compartida = su id ('Magneto'); si no, id + número ('B3', 'x7k-2')
+function nkLugares(array $lay): array { $o = [];
+    foreach ($lay as $a) { $c = max(1, (int)$a['c']);
+        if ($c === 1 && $a['t'] === 'c') $o[$a['id']] = ['a' => $a['id'], 'nom' => $a['u'], 'num' => $a['u'], 't' => 'c'];
+        else for ($i = 1; $i <= $c; $i++) $o[$a['id'] . $i] = ['a' => $a['id'], 'nom' => $a['u'] . ' ' . $i, 'num' => (string)$i, 't' => $a['t']]; }
+    return $o; }
