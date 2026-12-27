@@ -219,6 +219,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .fc.fin{animation:none!important;background:#fdeeec!important;box-shadow:inset 0 0 0 2.5px #d64533,0 3px 10px #d6453322!important}
 .fc.fin .fn{color:#a8281a}.fc.fin::after{content:"";position:absolute;right:0;top:0;border-width:0 20px 20px 0;border-style:solid;border-color:transparent #d64533 transparent transparent}
 .dlisto{border:0;background:var(--v);color:#fff;font-weight:800;border-radius:10px;padding:9px 13px;display:none}#dicO.esc .dlisto{display:block}
+.dded{font-style:normal;font-size:11px;color:#6b8584;font-weight:700;margin-left:4px}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -471,7 +472,7 @@ let dRec=null,dModo=null,dRes=null,dPac=null;
 function dicPrev(){const r=dRes;if(!r){$('dPrev').innerHTML='';$('dOk').disabled=true;return}
  const ya=dPac&&dPac.ter.some(t=>!t.saq);
  let h='';if(dModo==='ing'){h+=`<label class="l">Apellido</label><input class="in" id="dAp" value="${esc(r.ap)}" autocomplete="off" data-lpignore="true" data-1p-ignore>`;
-  h+=`<div class="dfila"><span>Lugar</span><b>${r.lug?esc(nomL(r.lug))+(ocupado(r.lug)?' <em class="docu">ocupado · queda sin lugar</em>':''):'<span class="mut">sin lugar (lo elegís después)</span>'}</b></div>`}
+  const ded=!r.lug&&r.ters.length&&lugDeTer(r.ters[0].n);h+=`<div class="dfila"><span>Lugar</span><b>${ded?esc(nomL(ded))+' <em class="dded">por '+esc(r.ters[0].n)+'</em>':r.lug?esc(nomL(r.lug))+(ocupado(r.lug)?' <em class="docu">ocupado · queda sin lugar</em>':''):'<span class="mut">sin lugar (lo elegís después)</span>'}</b></div>`}
  h+=r.ters.length?'<div class="dters">'+r.ters.map((x,i)=>`<div class="dter${i===0&&!ya?' ya':''}"><em>${i+1}</em>${ico(x.n)} <b>${esc(x.n)}</b>${x.min?` <span>${x.min}'</span>`:''}<small>${i===0&&!ya?'arranca ya':'sigue'}</small></div>`).join('')+'</div>':'<div class="mut" style="margin:8px 2px">No escuché ninguna terapia (podés agregarlas después).</div>';
  $('dPrev').innerHTML=h;const a=$('dAp');const ok=()=>{$('dOk').disabled=dModo==='ing'?!(a&&a.value.trim()):!r.ters.length};if(a)a.oninput=ok;ok()}
 // escucha con pausas: sigue escuchando hasta que tocás «Listo» o te quedás callado unos segundos
@@ -513,9 +514,9 @@ $('hOtro').oninput=()=>{const v=parseFloat($('hOtro').value);$('hHora').value=''
 $('hHora').oninput=()=>{const [h,m]=$('hHora').value.split(':').map(Number);$('hOtro').value='';if(isNaN(h)){hM=null}else{const d=new Date(ahora());d.setHours(h,m,0,0);if(d<ahora()-60000)d.setDate(d.getDate()+1);hM=Math.max(1,(d-ahora())/60000)}armarHoja()};
 // "Lo que sigue": terapias anotadas para después, sin tiempo corriendo (p.sig)
 const autoSacar=p=>{let n=[];p.ter.forEach(t=>{if(!t.saq&&t.min&&resto(t)<=0){t.saq=ahora();n.push(t.n)}});if(n.length)salioMag(p);return n};
-const empezarSig=(p,x)=>{autoSacar(p);p.sig=(p.sig||[]).filter(y=>y!==x);if(!p.sig.length)delete p.sig;p.ter.push({n:x.n,ini:ahora(),min:x.min||0,av:0,saq:0});if(x.n==='Magneto'&&p.lug!=='Magneto'&&lugInfo('Magneto')){p.lugAnt=p.lug||null;p.lug='Magneto'}};
+const empezarSig=(p,x)=>{autoSacar(p);p.sig=(p.sig||[]).filter(y=>y!==x);if(!p.sig.length)delete p.sig;p.ter.push({n:x.n,ini:ahora(),min:x.min||0,av:0,saq:0});ponerLugTer(p,x.n)};
 $('hSig').onclick=()=>{if(!hT)return;(hP.sig=hP.sig||[]).push({n:hT,min:hM||0});guardar();toast('⏭ Anotado para después: '+hT);hT=null;$('hOtro').value='';$('hHora').value='';$('hoja').classList.remove('on');render()};
-$('hAdd').onclick=()=>{if(!hT)return;const sac=autoSacar(hP);if(sac.length)setTimeout(()=>toast('✓ '+sac.join(', ')+' quedó como realizada'),1300);hP.ter.push({n:hT,ini:ahora(),min:hM||0,av:0,saq:0});if(hT==='Magneto'&&hP.lug!=='Magneto'&&lugInfo('Magneto')){hP.lugAnt=hP.lug||null;hP.lug='Magneto'}guardar();toast('✓ '+hT+' a '+hP.ap);hT=null;$('hOtro').value='';$('hHora').value='';$('hoja').classList.remove('on');render()};
+$('hAdd').onclick=()=>{if(!hT)return;const sac=autoSacar(hP);if(sac.length)setTimeout(()=>toast('✓ '+sac.join(', ')+' quedó como realizada'),1300);hP.ter.push({n:hT,ini:ahora(),min:hM||0,av:0,saq:0});ponerLugTer(hP,hT);guardar();toast('✓ '+hT+' a '+hP.ap);hT=null;$('hOtro').value='';$('hHora').value='';$('hoja').classList.remove('on');render()};
 $('hListo').onclick=()=>{$('hoja').classList.remove('on');render()};
 $('hoja').onclick=e=>{if(e.target.id==='hoja')$('hListo').onclick()};
 // ---- acciones
@@ -547,7 +548,11 @@ function armarLug(){const mk=(cont,arr)=>{arr.forEach(l=>{const otro=!esComp(l)&
  const W=$('lAreas');W.innerHTML='';LAY().forEach(a=>{const ls=LUGS().filter(x=>x.a.id===a.id).map(x=>x.l);const t=document.createElement('div');t.className='grupo';t.innerHTML='<span class="kb">'+IC(areaIco(a))+'</span>'+esc(a.n);W.appendChild(t);const g=document.createElement('div');g.className='grid '+(a.t==='c'?'g2':ls.length>=10?'g5':ls.length>=6?'g6':'g4');W.appendChild(g);mk(g,ls)})}
 $('lQuitar').onclick=()=>{if(lP){lP.lug=null;guardar()}$('lugO').classList.remove('on');render()};
 $('lCerrar').onclick=()=>{$('lugO').classList.remove('on')};$('lugO').onclick=e=>{if(e.target.id==='lugO')$('lugO').classList.remove('on')};
-function salioMag(p){if(p.lug==='Magneto'&&!p.ter.some(t=>t.n==='Magneto'&&!t.saq)){p.lug=p.lugAnt||null;p.lugAnt=null}}
+const gymLug=()=>{const L=LUGS();const g=L.find(x=>x.l==='Gym')||L.find(x=>x.t==='c'&&/gym|gimnas/i.test(x.a.n+' '+x.a.u));return g?g.l:null};
+const lugDeTer=n=>n==='Magneto'&&lugInfo('Magneto')?'Magneto':GYMS.includes(n)?gymLug():null;
+function ponerLugTer(p,n){const l=lugDeTer(n);if(!l||p.lug===l)return;if(!(p.lug&&lugDeTerEs(p.lug)))p.lugAnt=p.lug||null;p.lug=l}
+const lugDeTerEs=l=>l==='Magneto'||l===gymLug();
+function salioMag(p){const g=gymLug();if(g&&p.lug===g&&!p.ter.some(t=>GYMS.includes(t.n)&&!t.saq)){p.lug=p.ter.some(t=>t.n==='Magneto'&&!t.saq)&&lugInfo('Magneto')?'Magneto':(p.lugAnt||null);if(p.lug!=='Magneto')p.lugAnt=null;return}if(p.lug==='Magneto'&&!p.ter.some(t=>t.n==='Magneto'&&!t.saq)){p.lug=p.lugAnt||null;p.lugAnt=null}}
 function magT(p){const t=p.ter.find(t=>t.n==='Magneto'&&!t.saq&&t.min);return t?' '+(resto(t)>0?mmss(resto(t)):'¡TIEMPO!'):''}
 function cerrarUndo(){const u=$('undo');u.classList.remove('on');u.style.transform='';u.style.opacity='';clearTimeout(undoK)}
 let undoK;function accion(txt,fn){const snap=JSON.stringify(S.p);fn();guardar();render();const u=$('undo');$('undoT').textContent=txt;u.style.transform='';u.style.opacity='';u.classList.add('on');clearTimeout(undoK);undoK=setTimeout(cerrarUndo,3000);
@@ -672,7 +677,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='82';
+const KVER='83';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
