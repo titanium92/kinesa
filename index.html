@@ -152,6 +152,10 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .eqi{display:inline-flex;align-items:center;justify-content:center;background:#fff3ea;color:#c0532f;border-radius:6px;padding:1px 2px;margin:0 1px}.eqi .ki{width:15px;height:15px;vertical-align:0;--kio:.28}
 .eqt{font-size:9px;font-weight:700;color:#4a6a68;margin:0 2px}.ceq:has(.eqi) .eqt{display:none}.lq .eqi,.ceq .eqi{margin-top:1px}
 .ceq,.lq.eqx{display:flex!important;flex-wrap:nowrap;justify-content:center;gap:1px;overflow:hidden}
+.kb{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;background:linear-gradient(140deg,#e2f4ef,#cdebe3);color:#0f5a4c;margin-right:6px;vertical-align:middle;flex:none}.kb .ki{width:14px;height:14px;vertical-align:0;--kio:.24}
+.grupo:has(.kb){display:flex;align-items:center}.vac{display:block;color:#9fb3b1;font-size:11.5px;font-weight:700;padding:6px 0}
+#iAp::-webkit-search-cancel-button,#iAp::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.ter button.bx,.hechas .bx{background:none;color:#b9c6c5;padding:4px 4px;font-size:13px;line-height:1}.hechas .bx{border:0;margin-left:4px;text-decoration:none;display:inline-block}.ter button.bx:active,.hechas .bx:active{color:var(--r)}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom" style="font-size:11.5px;font-weight:700;opacity:.85;margin-top:2px"></div></div><button id="bInst" hidden>⬇ Instalar</button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -183,7 +187,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 <div id="ingO"><div class="h" id="t-ing">
   <h2 style="font-size:17px">Nuevo paciente</h2>
   <label class="l">Apellido</label>
-  <div class="fila"><input class="in" id="iAp" placeholder="Ej: GÓMEZ" autocomplete="off" enterkeyhint="done"><input class="in" type="time" id="iHo"></div>
+  <div class="fila"><input class="in" id="iAp" name="kinesa-apellido-paciente" type="search" inputmode="text" placeholder="Ej: GÓMEZ" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" enterkeyhint="done"><input class="in" type="time" id="iHo"></div>
   <div class="frec" id="frec"></div>
   <div id="paraW" style="display:none"><label class="l">Para</label><div class="kt" id="para" style="margin-top:4px"></div></div>
   <div id="secLug" style="display:contents"><label class="l">Lugar</label>
@@ -216,9 +220,9 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
   <div id="lgTit" style="font-weight:800;font-size:17px;text-align:center">Entrá con tu cuenta</div>
   <div id="lgSub" style="font-size:13px;color:var(--g);text-align:center;margin-top:-4px"></div>
   <div id="lgErr" class="lgerr" hidden></div>
-  <div id="lgUsrW"><label class="l">Usuario</label><input class="in" id="lgUsr" autocomplete="username" autocapitalize="none" style="text-transform:none" enterkeyhint="next"></div>
+  <form id="lgForm" onsubmit="return false" autocomplete="on"><div id="lgUsrW"><label class="l">Usuario</label><input class="in" id="lgUsr" autocomplete="username" autocapitalize="none" style="text-transform:none" enterkeyhint="next"></div>
   <label class="l" id="lgP1L">Contraseña</label><input class="in" id="lgP1" type="password" autocomplete="current-password" style="text-transform:none" enterkeyhint="done">
-  <div id="lgP2W" hidden><label class="l">Repetir contraseña</label><input class="in" id="lgP2" type="password" autocomplete="new-password" style="text-transform:none" enterkeyhint="done"></div>
+  <div id="lgP2W" hidden><label class="l">Repetir contraseña</label><input class="in" id="lgP2" type="password" autocomplete="new-password" style="text-transform:none" enterkeyhint="done"></div></form>
   <button class="grande" style="margin-top:4px" id="lgOk">Entrar</button>
   <div style="font-size:12px;color:var(--g);text-align:center">¿No tenés cuenta o te olvidaste la contraseña? Pedile un link al admin de tu clínica.</div>
  </div>
@@ -248,7 +252,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 </div></div>
 <div id="hoja"><div class="h">
  <h2>Terapia para <span id="hAp"></span></h2>
- <div class="grupo">⚡ Fisioterapia · máquinas</div><div class="grid g4" id="hTer"></div>
+ <div class="grupo"><svg class="ki"><use href="img/iconos.svg#terapias"/></svg> Fisioterapia · máquinas</div><div class="grid g4" id="hTer"></div>
  <div class="grupo"><svg class="ki"><use href="img/iconos.svg#gym"/></svg> Gimnasio</div><div class="grid g3" id="hGym"></div>
  <label class="l">Tiempo</label>
  <div class="grid g5t" id="hMin"></div>
@@ -275,10 +279,10 @@ const haceTxt=v=>{const m=Math.round((ahora()-v)/60000);return m<1?'recién':m<6
 const HS={};const hashP=p=>{const {u,...r}=p;return JSON.stringify(r)};
 function ajustarReloj(t0,t1,srv){if(!srv)return;const rtt=t1-t0;if(rtt>offRtt*1.5+300)return;offRtt=Math.min(offRtt,rtt);const o=srv-(t0+t1)/2;OFF=Math.abs(o-OFF)<1500&&OFF?OFF*0.7+o*0.3:o;try{localStorage.setItem('kinesa_off',Math.round(OFF))}catch(e){}}
 const BOX=Array.from({length:15},(_,i)=>'B'+(i+1)),CAM=Array.from({length:6},(_,i)=>'C'+(i+1)),COM=['Magneto','Gym'];
-const TER=['TENS','Magneto','Infrarrojo','Criógeno','Gym','Bicicleta','Cinta'];
+const TER=['TENS','Onda corta','Magneto','Infrarrojo','Criógeno','Gym','Bicicleta','Cinta'];
 const SINT=['Gym'];const GYMS=['Gym','Bicicleta','Cinta'];
 const IC=(n,c)=>'<svg class="ki'+(c?' '+c:'')+'" aria-hidden="true"><use href="img/iconos.svg#'+n+'"/></svg>';
-const TICO={TENS:'tens',Magneto:'magneto',Infrarrojo:'infrarrojo','Criógeno':'crio',Gym:'gym',Bicicleta:'bici',Cinta:'cinta'};
+const TICO={TENS:'tens','Onda corta':'calor',Magneto:'magneto',Infrarrojo:'infrarrojo','Criógeno':'crio',Gym:'gym',Bicicleta:'bici',Cinta:'cinta'};
 const ico=n=>IC(TICO[n]||'equipo');
 // equipo escrito por el admin → ícono (onda corta = calor, US = ultrasonido…); lo que no se reconoce queda como texto
 const EQK=[[/onda|diaterm|calor|termo|compresa|microonda/,'calor'],[/^us$|ultra/,'us'],[/tens|electro|corriente|interferen|^ems$|rusa/,'tens'],[/l[aá]ser/,'laser'],[/magnet/,'magneto'],[/infrarr|^ir$|l[aá]mpara/,'infrarrojo'],[/crio|fr[ií]o|hielo/,'crio'],[/bici/,'bici'],[/cinta/,'cinta'],[/pesa|mancuern|gym/,'gym']];
@@ -394,9 +398,9 @@ function fila(p,lista){const vivas=p.ter.filter(t=>!t.saq);const alerta=vivas.so
 const eqDe=l=>(YO&&YO.equipos&&YO.equipos[l])||'';
 let lP=null;
 function abrirLug(p){lP=p;$('lAp').textContent=p.ap;armarLug();$('lugO').classList.add('on')}
-function armarLug(){const mk=(cont,arr)=>{arr.forEach(l=>{const otro=!esComp(l)&&enSala().find(x=>x.lug===l&&x!==lP);const b=document.createElement('button');b.className='lug'+(otro?' ocu':'')+(lP.lug===l?' sel':'');const enL=enSala().filter(x=>x.lug===l&&x!==lP);const eqx=eqDe(l);const li=lugInfo(l);b.innerHTML=(l==='Magneto'?IC('magneto')+' ':l==='Gym'?IC('gym')+' ':'')+esc(li?(li.t==='c'&&+li.a.c===1?li.nom:li.num):l)+(enL.length?`<small class="lq">${enL.map(x=>esc(x.ap)).join(', ')}</small>`:eqx?`<small class="lq eqx">${eqH(eqx)}</small>`:'');if(eqx)b.title=eqx;
+function armarLug(){const mk=(cont,arr)=>{arr.forEach(l=>{const otro=!esComp(l)&&enSala().find(x=>x.lug===l&&x!==lP);const b=document.createElement('button');b.className='lug'+(otro?' ocu':'')+(lP.lug===l?' sel':'');const enL=enSala().filter(x=>x.lug===l&&x!==lP);const eqx=eqDe(l);const li=lugInfo(l);b.innerHTML=esc(li?(li.t==='c'&&+li.a.c===1?li.nom:li.num):l)+(enL.length?`<small class="lq">${enL.map(x=>esc(x.ap)).join(', ')}</small>`:eqx?`<small class="lq eqx">${eqH(eqx)}</small>`:'');if(eqx)b.title=eqx;
   b.onclick=()=>{if(otro){toast(nomL(l)+': '+otro.ap+(otro.k&&otro.k!==KINE?' ('+otro.k+')':''));return}lP.lug=l;guardar();$('lugO').classList.remove('on');if(l!=='Magneto')lP.lugAnt=null;toast(lP.ap+' → '+nomL(l));render()};cont.appendChild(b)})};
- const W=$('lAreas');W.innerHTML='';LAY().forEach(a=>{const ls=LUGS().filter(x=>x.a.id===a.id).map(x=>x.l);const t=document.createElement('div');t.className='grupo';t.innerHTML=IC(areaIco(a))+' '+esc(a.n);W.appendChild(t);const g=document.createElement('div');g.className='grid '+(a.t==='c'?'g2':ls.length>=10?'g5':ls.length>=6?'g6':'g4');W.appendChild(g);mk(g,ls)})}
+ const W=$('lAreas');W.innerHTML='';LAY().forEach(a=>{const ls=LUGS().filter(x=>x.a.id===a.id).map(x=>x.l);const t=document.createElement('div');t.className='grupo';t.innerHTML='<span class="kb">'+IC(areaIco(a))+'</span>'+esc(a.n);W.appendChild(t);const g=document.createElement('div');g.className='grid '+(a.t==='c'?'g2':ls.length>=10?'g5':ls.length>=6?'g6':'g4');W.appendChild(g);mk(g,ls)})}
 $('lQuitar').onclick=()=>{if(lP){lP.lug=null;guardar()}$('lugO').classList.remove('on');render()};
 $('lCerrar').onclick=()=>{$('lugO').classList.remove('on')};$('lugO').onclick=e=>{if(e.target.id==='lugO')$('lugO').classList.remove('on')};
 function salioMag(p){if(p.lug==='Magneto'&&!p.ter.some(t=>t.n==='Magneto'&&!t.saq)){p.lug=p.lugAnt||null;p.lugAnt=null}}
@@ -418,12 +422,13 @@ function tarjeta(p,lista){const c=document.createElement('div');const vivas=p.te
  const pronto=!alerta&&vivas.some(t=>t.min&&resto(t)>0&&resto(t)<=120000);const espera=!p.sal&&!vivas.length;
  c.className='card'+(p.sal?' evo':'')+(alerta?' fin':'')+(pronto?' pronto':'')+(espera?' espera':'');const mins=Math.floor(((p.sal||ahora())-p.lleg)/60000);
  c.innerHTML=`<div class="ap">${esc(p.ap)}${!mio(p)?` <span class="kk">${IC('kine')} ${esc(p.k)}</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(p.lug==='Magneto'?`<button class="lu btnl mag">🧲 Magneto${magT(p)}</button>`:`<button class="lu btnl${p.lug?'':' vacio2'}"${eqDe(p.lug)?` title="${esc(eqDe(p.lug))}"`:''}>${p.lug?'📍 '+nomL(p.lug)+(eqDe(p.lug)?' <small style="font-weight:600;opacity:.75">· '+esc(eqDe(p.lug))+'</small>':''):'📍 Box'}</button>`)}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">⏱ ${durS(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
+ const borrarT=t=>accion('Borraste '+t.n+' de '+p.ap,()=>{const i=p.ter.indexOf(t);if(i>=0)p.ter.splice(i,1);salioMag(p)});
+ const hechas=p.ter.filter(t=>t.saq);if(!p.sal&&hechas.length){const d=document.createElement('div');d.className='hechas';hechas.slice().sort((a,b)=>a.ini-b.ini).forEach(t=>{const e=document.createElement('s');e.innerHTML=`✓ ${esc(t.n)} ${durS(t.saq-t.ini)}`;const x=document.createElement('button');x.className='bx';x.title='Borrar (me equivoqué)';x.textContent='✕';x.onclick=()=>borrarT(t);e.appendChild(x);d.appendChild(e)});c.appendChild(d)}
  if(!p.sal&&vivas.length){const T=document.createElement('div');T.className='ters';
-  vivas.slice().sort((a,b)=>(a.min?resto(a):1e9)-(b.min?resto(b):1e9)).forEach(t=>{const r=resto(t),f=t.min&&r<=0;const d=document.createElement('div');const pr=t.min&&!f&&r<=120000;d.className='ter'+(f?' fin':'')+(pr?' pronto':'')+(t.min?'':' sin');
+  vivas.slice().sort((a,b)=>a.ini-b.ini).forEach(t=>{const r=resto(t),f=t.min&&r<=0;const d=document.createElement('div');const pr=t.min&&!f&&r<=120000;d.className='ter'+(f?' fin':'')+(pr?' pronto':'')+(t.min?'':' sin');
    d.innerHTML=`<span class="nm">${f?'⏰ ':ico(t.n)+' '}${esc(t.n)}</span>`+(t.min?`<span>${f?'¡TIEMPO! <small class="extra">+'+durS(-r)+'</small>':mmss(r)}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,100*r/(t.min*60000)))}%;background:hsl(${Math.round(120*Math.max(0,Math.min(1,r/(t.min*60000))))},78%,43%)"></i></div>`:'<div class="bar" style="background:none"></div>');
    if(t.min&&!f){const b=document.createElement('button');b.textContent='+5';b.onclick=()=>{t.min+=5;t.av=0;guardar();render()};d.appendChild(b)}
-   const ok=document.createElement('button');ok.className='ok';ok.textContent=t.min?'✓ Saqué':'✓';ok.onclick=()=>accion('Sacaste '+t.n+' a '+p.ap,()=>{t.saq=ahora();salioMag(p)});d.appendChild(ok);T.appendChild(d)});c.appendChild(T)}
- const hechas=p.ter.filter(t=>t.saq);if(!p.sal&&hechas.length){const d=document.createElement('div');d.className='hechas';d.innerHTML=hechas.map(t=>`<s>✓ ${esc(t.n)} ${durS(t.saq-t.ini)}</s>`).join('');c.appendChild(d)}
+   const ok=document.createElement('button');ok.className='ok';ok.textContent=t.min?'✓ Saqué':'✓';ok.onclick=()=>accion('Sacaste '+t.n+' a '+p.ap,()=>{t.saq=ahora();salioMag(p)});d.appendChild(ok);const x=document.createElement('button');x.className='bx';x.title='Borrar (me equivoqué)';x.textContent='✕';x.onclick=()=>borrarT(t);d.appendChild(x);T.appendChild(d)});c.appendChild(T)}
  if(p.sal&&p.ter.length){const d=document.createElement('div');d.className='pills';d.textContent=p.ter.map(t=>t.n+(t.min?' '+Math.round(t.min)+"'":'')).join(' · ');c.appendChild(d)}
  const bl=c.querySelector('.btnl');if(bl)bl.onclick=()=>abrirLug(p);c.querySelector('.ap').onclick=()=>abrirEd(p);
  const ac=document.createElement('div');ac.className='acc';const bt=(t,cl,f)=>{const b=document.createElement('button');b.textContent=t;if(cl)b.className=cl;b.onclick=f;ac.appendChild(b)};
@@ -449,10 +454,10 @@ function render(){
    b.innerHTML=`<b>🪑 ${l} · ${ps.length}</b><span>${ps.map(x=>esc(x.ap)).join(', ')||'Libre'}</span>`;b.onclick=()=>{if(ps.length)ir('ahora');else{selL=l;ir('ing')}};$('mCom').appendChild(b)})}
  if(tabOn('cons')){const L=$('lCons');const A2=enSala();const oc={};A2.forEach(p=>{if(p.lug)(oc[p.lug]=oc[p.lug]||[]).push(p)});
   const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length)return '';const t=v.sort((a,b)=>resto(a)-resto(b))[0],r=resto(t);return `<i class="${r<=0?'cf':r<=120000?'cp':''}">${esc(t.n)} ${r<=0?'¡TIEMPO!':mmss(r)}</i>`};
-  const cel=(l,txt)=>{const ps=oc[l]||[];const eqx=eqDe(l);return `<div class="cc${ps.length?' oc':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}"><b>${txt}</b>${eqx?`<em class="ceq">${eqH(eqx)}</em>`:''}${ps.map(p=>`<small>${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
+  const cel=(l,txt)=>{const ps=oc[l]||[];const eqx=eqDe(l);return `<div class="cc${ps.length?' oc':''}${ps.some(p=>!mio(p))&&!ps.some(mio)?' ajeno':''}">${txt?`<b>${txt}</b>`:ps.length?'':'<span class="vac">Sin pacientes aún</span>'}${eqx?`<em class="ceq">${eqH(eqx)}</em>`:''}${ps.map(p=>`<small>${esc(p.ap)}${p.k&&!mio(p)?' · '+esc(p.k):''}</small>${prox(p)}`).join('')}</div>`};
   const sinL=A2.filter(p=>!p.lug||!lugInfo(p.lug));
   L.innerHTML=`<div class="sec" style="margin:0">${IC('consultorio')} ${esc(GNOM||'Consultorio')} · ${A2.length} en sesión</div>
-   ${LAY().map(a=>{const ls=LUGS().filter(x=>x.a.id===a.id);return `<div class="grupo">${IC(areaIco(a))} ${esc(a.n)}</div><div class="cg ${a.t==='c'?'c2':ls.length>=10?'c5':ls.length>=6?'c6':'c4'}">${ls.map(x=>cel(x.l,(x.l==='Magneto'?IC('magneto')+' ':x.l==='Gym'?IC('gym')+' ':'')+esc(a.t==='c'&&+a.c===1?x.nom:x.num))).join('')}</div>`}).join('')}
+   ${LAY().map(a=>{const ls=LUGS().filter(x=>x.a.id===a.id);return `<div class="grupo"><span class="kb">${IC(areaIco(a))}</span>${esc(a.n)}</div><div class="cg ${a.t==='c'?'c2':ls.length>=10?'c5':ls.length>=6?'c6':'c4'}">${ls.map(x=>cel(x.l,a.t==='c'&&+a.c===1?'':esc(x.num))).join('')}</div>`}).join('')}
    ${sinL.length?`<div class="grupo">Sin lugar</div><div class="hoyb">${sinL.map(p=>esc(p.ap)+(p.k&&!mio(p)?' ('+esc(p.k)+')':'')).join(' · ')}</div>`:''}
    <div style="font-size:11.5px;color:var(--g);text-align:center;margin-top:4px">Solo para mirar · se actualiza solo</div>`}
  if(tabOn('jor')){const c={};enSala().forEach(p=>p.ter.forEach(t=>{if(!t.saq)c[t.n]=(c[t.n]||0)+1}));const orden=TER.filter(n=>c[n]);

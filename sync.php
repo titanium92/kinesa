@@ -35,7 +35,7 @@ if ($a === 'online') {   // quién tiene la app: verde = usándola, naranja = au
     $por = [];
     foreach (n7q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 WHERE t > ? ORDER BY t DESC LIMIT 300', [$t - 12 * 3600000])->fetchAll() as $r) {
         $sync = $g !== '' && $r['grupo'] === $g; $yo = $r['dev'] === $dev;
-        $est = (!$r['oculto'] && $r['t'] > $t - 32000) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');
+        $est = ((!$r['oculto'] && $r['t'] > $t - 32000) || ($r['oculto'] && $r['t'] > $t - 180000)) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');   // al salir de la app queda verde 3 min
         if (!$sync && !$yo && $est !== 'on') continue;   // de los que no son de tu grupo, solo los que están usando la app
         $k = mb_strtoupper($r['nombre']) . '|' . ($sync ? 1 : 0); $rank = ['on' => 3, 'aus' => 2, 'off' => 1][$est];
         if (!isset($por[$k]) || $rank > $por[$k]['r'] || $yo) $por[$k] = ['n' => $r['nombre'], 'yo' => $yo || !empty($por[$k]['yo']), 'sync' => $sync, 'e' => $yo ? 'on' : $est, 'r' => $rank, 'v' => (int)$r['t']];
