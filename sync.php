@@ -55,11 +55,18 @@ if ($a === 'sync') {
     foreach (json_decode($row['data'], true) ?: [] as $p) if (isset($p['id'])) $m[(string)$p['id']] = $p;
     foreach ($in as $p) {
         if (!is_array($p) || !isset($p['id'])) continue; $k = (string)$p['id'];
-        if (!isset($m[$k]) || (int)($p['u'] ?? 0) > (int)($m[$k]['u'] ?? 0)) { $p['_s'] = $t; $m[$k] = $p; }   // _s: cuándo lo recibió el server
+        if (!isset($m[$k])) { $p['_s'] = $t; $m[$k] = $p; continue; }   // _s: cuándo lo recibió el server
+        // el más nuevo gana… pero un BORRADO siempre gana, salvo que después lo hayan recuperado con «Deshacer» (rev)
+        $old = $m[$k]; $uo = (int)($old['u'] ?? 0); $un = (int)($p['u'] ?? 0); $new = $un > $uo ? $p : $old; unset($new['_s']);
+        $dT = fn($x) => empty($x['del']) ? 0 : max(1, (int)$x['del']); $D = max($dT($p), $dT($old)); $Rv = max((int)($p['rev'] ?? 0), (int)($old['rev'] ?? 0));
+        if ($D && $D > $Rv) { if (empty($new['del'])) { $new['del'] = $D; $new['u'] = max($un, $uo) + 1; } }
+        elseif ($Rv && $Rv > $D && !empty($new['del'])) { unset($new['del']); $new['u'] = max($un, $uo) + 1; }
+        if ($Rv) $new['rev'] = $Rv;
+        $o2 = $old; unset($o2['_s']); if ($new != $o2) { $new['_s'] = $t; $m[$k] = $new; }
     }
     $desde = (int)($b['desde'] ?? 0);
     // limpieza: borrados de hace más de 3 días y pacientes de hace más de 30
-    $m = array_filter($m, fn($p) => !(!empty($p['del']) && (int)($p['u'] ?? 0) < $t - 3 * 86400000) && (int)($p['lleg'] ?? $t) > $t - 30 * 86400000);
+    $m = array_filter($m, fn($p) => !(!empty($p['del']) && (int)($p['u'] ?? 0) < $t - 10 * 86400000) && (int)($p['lleg'] ?? $t) > $t - 30 * 86400000);
     $data = json_encode(array_values($m), JSON_UNESCAPED_UNICODE);
     if (strlen($data) > 2000000) { $pdo->rollBack(); n7json(413, ['error' => 'Demasiados datos.']); }
     n7q('UPDATE n7k_sync SET data = ?, t = ? WHERE code = ?', [$data, $t, $c]); $pdo->commit();
