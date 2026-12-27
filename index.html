@@ -191,7 +191,7 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 #hoja .h,#lugO .h{animation:subeH .22s ease-out}#ingO .h,.ov .h{animation:bajaH .22s ease-out}@keyframes subeH{from{transform:translateY(30px);opacity:.4}}@keyframes bajaH{from{transform:translateY(-24px);opacity:.4}}
 .pcol{position:relative;overflow:hidden}.pcol::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--pc)}
 .card.pcol{padding-left:14px}
-.nro{display:inline-flex;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--pc);color:#fff;font-size:12px;font-weight:800;align-items:center;justify-content:center;margin-right:8px;font-variant-numeric:tabular-nums;vertical-align:2px;flex:none}
+.nro{display:inline-flex;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:#eef2f2;background:color-mix(in srgb,var(--pc) 17%,#fff);color:var(--pc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 30%,transparent);font-size:12px;font-weight:800;align-items:center;justify-content:center;margin-right:8px;font-variant-numeric:tabular-nums;vertical-align:2px;flex:none}
 .fc{padding:8px 10px 8px 13px!important;gap:10px!important;border-radius:12px!important;min-height:52px!important;align-items:center}
 .fc .nro{margin:0;width:26px;height:26px;border-radius:8px;font-size:13px}
 .fcm{display:flex;flex-direction:column;min-width:0;flex:0 1 42%;gap:2px}.fcm .fn{max-width:100%!important;font-size:14.5px}.fcm small{font-size:11px;color:var(--g);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:3px}
@@ -415,22 +415,29 @@ $('bIng').onclick=()=>{const ap=$('iAp').value.trim().toUpperCase();if(!ap||(USA
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const sinT=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const NUMW={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,sesenta:60};
-const DTER=[[/^(onda|ondas|ondacorta|diatermia)$/,'Onda corta',1],[/^(tens|tenz|tems|ten|tes|electro|electroestimulacion)$/,'TENS'],[/^(magneto|magnetoterapia|magnetos|magnetico)$/,'Magneto'],[/^(infrarrojo|infrarojo|infra|infrarrojos|lampara)$/,'Infrarrojo'],[/^(criogeno|crio|crioterapia|hielo|frio)$/,'Criógeno'],[/^(gym|gim|gimnasio|yim|jim|gimnacio)$/,'Gym'],[/^(bici|bicicleta|bicis)$/,'Bicicleta'],[/^(cinta|caminadora)$/,'Cinta']];
-const RELL=new Set(['paciente','ingresar','ingreso','ingresa','nuevo','nueva','el','la','senor','senora','sr','sra','agregar','anota','anotar','apellido','con','en','y','despues','luego','sigue','mas','a','al','de','por','minutos','minuto','min','mins','hace','hacer','que','le','lo','va','pone','poner','ponele','arranca','primero']);
+const DTER=[[/^(onda|ondas|ondacorta|diatermia)$/,'Onda corta',1],[/^(tens|tenz|tems|ten|tes|tenss|electro|electros|electrodo|electrodos|electroestimulacion|electroestimulador|estimulador|corriente|corrientes)$/,'TENS'],[/^(magneto|magnetoterapia|magnetos|magnetico)$/,'Magneto'],[/^(infrarrojo|infrarojo|infra|infrarrojos|lampara|lamparita)$/,'Infrarrojo',2],[/^(criogeno|crio|crioterapia|hielo|frio)$/,'Criógeno'],[/^(gym|gim|gimnasio|yim|jim|gimnacio)$/,'Gym'],[/^(bici|bicicleta|bicis)$/,'Bicicleta'],[/^(cinta|caminadora)$/,'Cinta']];
+const RELL=new Set(['paciente','ingresar','ingreso','ingresa','nuevo','nueva','el','la','senor','senora','sr','sra','agregar','anota','anotar','apellido','con','en','y','despues','luego','sigue','mas','a','al','de','por','minutos','minuto','min','mins','hace','hacer','que','le','lo','va','pone','poner','ponele','arranca','primero','para','tiene','hoy','ahora','vino','llego','entra','entro','esta','y','e','despues','sesion','terapia','terapias']);
 function dicParse(txt,conAp){
  const ow0=txt.replace(/[,.;:!?¿¡«»"]/g,' ').split(/\s+/).filter(Boolean),w=[],ow=[];
  for(let i=0;i<ow0.length;i++){const a=sinT(ow0[i]),b=sinT(ow0[i+1]||''),c=sinT(ow0[i+2]||'');
   if(a==='media'&&b==='hora'){w.push('30');ow.push('30');i++;continue}
   if((a==='veinte'||a==='cuarenta')&&b==='y'&&c==='cinco'){w.push(a==='veinte'?'25':'45');ow.push('');i+=2;continue}
   w.push(NUMW[a]!=null?String(NUMW[a]):a);ow.push(ow0[i])}
- const ters=[];let lug=null,fin=w.length;const unid=LUGS().map(x=>({x,u:sinT(x.a.u).split(/\s+/)[0],n:x.num}));
+ // 1º marcamos cada palabra: lugar, terapia, número o nombre — en cualquier orden
+ const unid=LUGS().map(x=>({x,u:sinT(x.a.u).split(/\s+/)[0],n:x.num}));const tipo=w.map(()=>'w');let lug=null;const T=[];
  for(let i=0;i<w.length;i++){const k=w[i];
-  // lugar: «box 3», «camilla 2», «pileta 1»…
-  const ul=unid.filter(o=>o.u===k||o.u+'s'===k);if(ul.length&&w[i+1]&&/^\d+$/.test(w[i+1])){const o=ul.find(o=>o.n===w[i+1]);if(o){lug=o.x.l;fin=Math.min(fin,i);i++;continue}}
-  const m=DTER.find(([r])=>r.test(k));if(!m)continue;fin=Math.min(fin,i);if(m[2]&&w[i+1]==='corta')i++;
-  let min=0;for(let j=i+1;j<Math.min(w.length,i+4);j++){if(/^\d+$/.test(w[j])){min=+w[j];i=j;break}if(DTER.some(([r])=>r.test(w[j])))break}
-  if(TER.includes(m[1]))ters.push({n:m[1],min:Math.min(min,120)})}
- const ap=conAp?ow.slice(0,fin).filter((x,i)=>!RELL.has(w[i])&&!/^\d+$/.test(w[i])).join(' ').toUpperCase():'';
+  const ul=unid.filter(o=>o.u===k||o.u+'s'===k||o.u+'es'===k);
+  if(ul.length&&w[i+1]&&/^\d+$/.test(w[i+1])){const o=ul.find(o=>o.n===w[i+1]);if(o){lug=o.x.l;tipo[i]=tipo[i+1]='l';i++;continue}}
+  if(k==='infra'&&w[i+1]==='rojo'){T.push({i,n:'Infrarrojo'});tipo[i]=tipo[i+1]='t';i++;continue}
+  const m=DTER.find(([r])=>r.test(k));if(m){tipo[i]='t';if(TER.includes(m[1]))T.push({i,n:m[1]});if(m[2]===1&&(w[i+1]==='corta'||w[i+1]==='cortas')){tipo[i+1]='t';i++}continue}
+  if(/^\d+$/.test(k))tipo[i]='n';else if(RELL.has(k))tipo[i]='f'}
+ // 2º el número de cada terapia: el que viene después («TENS 10») o, si no hay, el de antes («10 minutos de TENS»)
+ const usado=new Set();const ters=T.map((t,ti)=>{let min=0;const hasta=ti+1<T.length?T[ti+1].i:w.length,desde=ti>0?T[ti-1].i:-1;
+  for(let j=t.i+1;j<Math.min(hasta,t.i+4);j++)if(tipo[j]==='n'&&!usado.has(j)){min=+w[j];usado.add(j);break}
+  if(!min)for(let j=t.i-1;j>Math.max(desde,t.i-4);j--)if(tipo[j]==='n'&&!usado.has(j)){min=+w[j];usado.add(j);break}
+  return {n:t.n,min:Math.min(min,120)}});
+ // 3º lo que sobra es el nombre del paciente, esté donde esté
+ const ap=conAp?ow.filter((x,i)=>tipo[i]==='w'&&x).join(' ').toUpperCase():'';
  return {ap,lug,ters}}
 let dRec=null,dModo=null,dRes=null,dPac=null;
 function dicPrev(){const r=dRes;if(!r){$('dPrev').innerHTML='';$('dOk').disabled=true;return}
@@ -518,7 +525,7 @@ let eP=null,eK='';function armarEK(){const sel=eK===KINE?'':eK;$('eParaW').style
 function abrirEd(p){eP=p;eK=p.k||KINE;$('eAp').value=p.ap;$('eHo').value=hm(p.lleg);armarEK();$('edO').classList.add('on')}
 function cerrarEd(){$('edO').classList.remove('on');$('eAp').blur()}
 // color propio de cada paciente (sale de su id, así no cambia) + número en la lista
-const PCOL=['#1f9e89','#e4572e','#7b4fc9','#f29e1f','#1d7fd0','#d1386c','#4caf50','#a0522d','#00a6c7','#c1a100','#5c6bc0','#e07a5f'];
+const PCOL=['#3d7ea6','#5a9367','#b07d48','#6c63a8','#2f8f83','#a65f78','#5b7fa8','#9a8a3c','#3f93a8','#8a5f9a','#6f8f4f','#b0674f'];
 const pcol=p=>{let h=0;const x=String(p.id);for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return PCOL[Math.abs(h)%PCOL.length]};
 function tarjeta(p,lista,nro){const c=document.createElement('div');const vivas=p.ter.filter(t=>!t.saq);const alerta=vivas.some(t=>t.min&&resto(t)<=0);
  const pronto=!alerta&&vivas.some(t=>t.min&&resto(t)>0&&resto(t)<=120000);const espera=!p.sal&&!vivas.length;
