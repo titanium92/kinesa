@@ -102,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && n7csrfOk($_POST['csrf'] ?? null)) {
         else { n7q('INSERT INTO nk_clinicas (nombre, creado) VALUES (?, ?)', [$nom, $t]); $cid = (int)n7db()->lastInsertId(); $_SESSION['nk_cl'] = $cid;
             $ok = "Clínica «{$nom}» creada.";
             if (trim((string)($_POST['admin'] ?? '')) !== '') { [$uid, $err] = $crearUsuario($cid, (string)$_POST['admin'], (string)($_POST['usuario'] ?? ''), 'admin', null);
-                if ($uid) { $u = n7q('SELECT * FROM nk_usuarios WHERE id = ?', [$uid])->fetch(); $link = ['n' => $u['nombre'], 'u' => $u['usuario'], 'url' => $base . '#activar=' . nkInvitar($uid), 'adm' => 1]; $ok .= ' Mandale el link a su admin.'; } else $ok .= ' ' . $err; } }
+                if ($uid) { $u = n7q('SELECT * FROM nk_usuarios WHERE id = ?', [$uid])->fetch(); $link = ['n' => $u['nombre'], 'u' => $u['usuario'], 'url' => $base . '#activar=' . nkInvitar($uid), 'adm' => 1]; $ok .= ' Que su admin escanee el QR.'; } else $ok .= ' ' . $err; } }
     }
     if ($SUPER && $a === 'renombrar_clinica' && isset($clinicas[(int)($_POST['id'] ?? 0)])) { n7q('UPDATE nk_clinicas SET nombre = ? WHERE id = ?', [mb_substr(trim((string)$_POST['nombre']), 0, 80) ?: 'Clínica', (int)$_POST['id']]); $ok = 'Clínica guardada.'; }
     if ($SUPER && $a === 'borrar_clinica' && isset($clinicas[(int)($_POST['id'] ?? 0)])) {
@@ -127,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && n7csrfOk($_POST['csrf'] ?? null)) {
         $cid = $SUPER ? (int)($_POST['clinica'] ?? $CL) : $CL; $gr = (string)($_POST['grupo'] ?? ''); $gok = $gr === '' ? true : (bool)$grupoMio($gr);
         if (!$cid) $ok = 'Elegí la clínica.'; elseif (!$gok) $ok = 'Ese grupo no es de tu clínica.';
         else { [$uid, $err] = $crearUsuario($cid, (string)($_POST['nombre'] ?? ''), (string)($_POST['usuario'] ?? ''), (string)($_POST['rol'] ?? 'kine'), $gr ?: null);
-            if ($uid) { $u = n7q('SELECT * FROM nk_usuarios WHERE id = ?', [$uid])->fetch(); $link = ['n' => $u['nombre'], 'u' => $u['usuario'], 'url' => $base . '#activar=' . nkInvitar($uid), 'adm' => $u['rol'] === 'admin']; $ok = "Cuenta de {$u['nombre']} creada. Mandale el link para que cree su contraseña."; } else $ok = $err; }
+            if ($uid) { $u = n7q('SELECT * FROM nk_usuarios WHERE id = ?', [$uid])->fetch(); $link = ['n' => $u['nombre'], 'u' => $u['usuario'], 'url' => $base . '#activar=' . nkInvitar($uid), 'adm' => $u['rol'] === 'admin']; $ok = "Cuenta de {$u['nombre']} creada. Que escanee el QR para crear su contraseña."; } else $ok = $err; }
     }
     if ($a === 'link_kine' && ($u = $usuMio($_POST['id'] ?? 0))) { $link = ['n' => $u['nombre'], 'u' => $u['usuario'], 'url' => $base . '#activar=' . nkInvitar((int)$u['id']), 'adm' => $u['rol'] === 'admin', 'reset' => (bool)$u['pass_hash']]; $ok = 'Link nuevo para ' . $u['nombre'] . ' (vale 7 días, una sola vez).'; }
     if ($a === 'grupo_kine' && ($u = $usuMio($_POST['id'] ?? 0))) { $gr = (string)($_POST['grupo'] ?? ''); if ($gr === '' || $grupoMio($gr)) { n7q('UPDATE nk_usuarios SET grupo = ? WHERE id = ?', [$gr ?: null, $u['id']]); $ok = $u['nombre'] . ($gr ? ' pasó de grupo.' : ' quedó sin grupo.'); } }
@@ -176,7 +176,8 @@ $gh = []; foreach ($grupos as $g) $gh[substr(sha1('kinesa' . $g['code']), 0, 12)
 $dev = array_values(array_filter($q('SELECT dev, nombre, grupo, t, oculto, ua, ip FROM n7k_online2 ORDER BY t DESC LIMIT 500'), fn($r) => isset($gh[$r['grupo']]) || ($SUPER && !$CL)));
 $est = fn($r) => ((!$r['oculto'] && $r['t'] > $t - 32000) || ($r['oculto'] && $r['t'] > $t - 180000)) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');   // al salir de la app queda verde 3 min
 $LAY = nkLayout($CL ?: 0); $LUG = nkLugares($LAY);
-$IC = fn($n, $c = '') => '<svg class="ki' . ($c ? ' ' . $c : '') . '" aria-hidden="true"><use href="img/iconos.svg#' . $n . '"/></svg>';
+$ICV = @filemtime(__DIR__ . '/img/iconos.svg') ?: 1;
+$IC = fn($n, $c = '') => '<svg class="ki' . ($c ? ' ' . $c : '') . '" aria-hidden="true"><use href="/img/iconos.svg?v=' . $ICV . '#' . $n . '"/></svg>';
 $EQK = [['/onda|diaterm|calor|termo|compresa|microonda/u', 'calor'], ['/^us$|ultra/u', 'us'], ['/tens|electro|corriente|interferen|^ems$|rusa/u', 'tens'], ['/l[aá]ser/u', 'laser'], ['/magnet/u', 'magneto'], ['/infrarr|^ir$|l[aá]mpara/u', 'infrarrojo'], ['/crio|fr[ií]o|hielo/u', 'crio'], ['/bici/u', 'bici'], ['/cinta/u', 'cinta'], ['/pesa|mancuern|gym/u', 'gym']];
 $eqH = function ($t) use ($IC, $EQK) { $o = ''; foreach (preg_split('/\s*[·,;\/+]\s*|\s+y\s+/u', (string)$t, -1, PREG_SPLIT_NO_EMPTY) as $x) { $k = mb_strtolower(trim($x)); $ic = null; foreach ($EQK as [$r, $n]) if (preg_match($r, $k)) { $ic = $n; break; }
     $o .= $ic ? '<span class="eqi" title="' . htmlspecialchars($x) . '">' . $IC($ic) . '<small>' . htmlspecialchars($x) . '</small></span>' : '<span class="eqt">' . htmlspecialchars($x) . '</span>'; } return $o; };
@@ -294,6 +295,9 @@ tr.movida td{animation:movF .7s ease-out}@keyframes movF{from{background:#e3f4ee
 .trd{display:flex;gap:10px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}.trc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;font-size:11.5px}.trc b{font-size:12px}.trc span{color:#17302f;font-weight:700}.trc small{color:#8a9b9a}
 .trb{width:28px;height:90px;background:#eef4f3;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}.trb i{display:block;width:100%;background:linear-gradient(#1fa58c,#0f5a4c);border-radius:6px 6px 0 0}
 
+.lqr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.qrin{background:#fff;border:1.5px solid #cfe5dc;border-radius:14px;padding:8px;line-height:0;flex:none}.qrin svg{width:210px;height:210px;display:block}
+.lqt{flex:1;min-width:220px;display:grid;gap:8px}.lqp{font-size:15px}.lqt ol{padding-left:18px;display:grid;gap:3px;font-size:13.5px}
+@media (max-width:700px){.lqr{flex-direction:column;align-items:stretch}.qrin{align-self:center}.qrin svg{width:min(70vw,260px);height:min(70vw,260px)}}
 /* ===== Kinesa Admin: app instalable + diseño responsive ===== */
 html{-webkit-text-size-adjust:100%}body{min-height:100dvh}
 header{background:#102228;position:sticky;top:0;z-index:30;padding:calc(12px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 12px calc(18px + env(safe-area-inset-left));flex-wrap:wrap;box-shadow:0 2px 12px #0003}
@@ -356,11 +360,14 @@ button,.sec,select{min-height:34px}
 <nav class="tabs"><a href="#consultorio"><?= $IC('consultorio') ?> <span class="tl" data-c="Inicio">Consultorio</span></a><a href="#resumen"><?= $IC('resumen') ?> <span class="tl" data-c="Resumen">Resumen</span></a><a href="#kines"><?= $IC('kine') ?> <span class="tl" data-c="Kines">Kines</span></a><a href="#grupos"><?= $IC('grupo') ?> <span class="tl" data-c="Grupos">Grupos</span></a><a href="#fisios"><?= $IC('celular') ?> <span class="tl" data-c="Aparatos">Dispositivos</span></a><?php if ($SUPER): ?><a href="#clinicas"><?= $IC('clinica') ?> <span class="tl" data-c="Clínicas">Clínicas</span></a><a href="#servidor"><?= $IC('servidor') ?> <span class="tl" data-c="Servidor">Servidor</span></a><?php endif; ?></nav>
 <main>
 <?php if ($ok): ?><div class="ok"><?= $h($ok) ?></div><?php endif; ?>
-<?php if ($link): ?><section class="lnk"><h2><span class="kb"><?= $IC('link') ?></span> Link para <?= $h($link['n']) ?> <span class="mut">· usuario «<?= $h($link['u']) ?>»</span></h2>
- <div class="mono lurl"><?= $h($link['url']) ?></div>
+<?php if ($link): ?><section class="lnk"><h2><span class="kb"><?= $IC('link') ?></span> <?= !empty($link['reset']) ? 'Nueva contraseña para' : 'Cuenta de' ?> <?= $h($link['n']) ?> <span class="mut">· usuario «<?= $h($link['u']) ?>»</span></h2>
+ <div class="lqr"><div class="qrin" data-qrin="<?= $h($link['url']) ?>"></div>
+ <div class="lqt"><b class="lqp">Que <?= $h($link['n']) ?> escanee este QR con la cámara del celu</b>
+ <ol class="mut"><li>Se abre Kinesa en su celu.</li><li><?= !empty($link['reset']) ? 'Elige su contraseña nueva.' : 'Crea su contraseña.' ?></li><li>Listo: entra con el usuario <b class="mono"><?= $h($link['u']) ?></b> <?= !empty($link['adm']) ? 'a la app y al panel de admin' : 'a la app' ?>.</li></ol>
+ <details><summary>Ver el link</summary><div class="mono lurl" style="margin-top:6px"><?= $h($link['url']) ?></div></details></div></div>
  <div class="fila" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="sec" data-copy="<?= $h($link['url']) ?>"><?= $IC('copiar') ?> <span>Copiar link</span></button>
  <a class="sec" target="_blank" rel="noopener" href="https://wa.me/?text=<?= rawurlencode('Hola ' . $link['n'] . '! Tu cuenta de Kinesa: abrí este link en el celu y creá tu contraseña (usuario: ' . $link['u'] . '). ' . $link['url']) ?>">WhatsApp</a>
- <button type="button" class="sec" data-qr="<?= $h($link['url']) ?>">QR</button></div>
+ <button type="button" class="sec" data-qr="<?= $h($link['url']) ?>">QR en grande</button></div>
  <p class="mut" style="margin-top:6px"><?= !empty($link['reset']) ? 'Con este link elige una contraseña nueva (la anterior deja de andar). ' : '' ?>Vale 7 días y sirve una sola vez. Guardalo ahora: no se vuelve a mostrar (si se pierde, generás otro).<?= !empty($link['adm']) ? ' Como es admin, después entra a ' . $h(preg_replace('#/index\.html$#', '/admin', $base)) . ' con su usuario.' : '' ?></p></section><?php endif; ?>
 <div class="tab" id="consultorio">
 <section><h2><span class="kb"><?= $IC('grupo') ?></span> Fisios ahora <span class="mut" style="font-weight:600">· <?= count(array_filter($fis, fn($f) => $f['e'] === 'on')) ?> usando la app</span></h2>
@@ -509,7 +516,7 @@ button,.sec,select{min-height:34px}
  <select name="grupo"><option value="">Sin grupo</option><?php foreach ($gmeta as $c => $gm): ?><option value="<?= $h($c) ?>"><?= $h($gm['n']) ?></option><?php endforeach; ?></select>
  <select name="rol"><option value="kine">Kine</option><option value="admin">Admin de la clínica</option></select>
  <button class="prim">Crear y generar link</button></form>
-<p class="mut" style="margin-top:8px">Se genera un link: el kine lo abre en su celu, crea su contraseña y ya entra con su usuario desde cualquier celu. El link vale 7 días.</p></section>
+<p class="mut" style="margin-top:8px">Se genera un QR: el kine lo escanea con la cámara, crea su contraseña y ya entra con su usuario desde cualquier celu. Si se olvida la contraseña, tocá «QR nueva contraseña» en su cuenta. Vale 7 días y sirve una vez.</p></section>
 <section><h2><span class="kb"><?= $IC('kine') ?></span> Cuentas <span class="mut" style="font-weight:600">· <?= count($usuarios) ?></span></h2>
 <table><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Grupo</th><th>Estado</th><th></th></tr>
 <?php foreach ($usuarios as $u): $esYo = $ADM && (int)$u['id'] === (int)$ADM['id']; ?>
@@ -518,7 +525,7 @@ button,.sec,select{min-height:34px}
  <select name="grupo" onchange="this.form.submit()"><option value="">Sin grupo</option><?php foreach ($gmeta as $c => $gm) if (!$SUPER || $CL || $gm['cl'] === (int)$u['clinica_id']): ?><option value="<?= $h($c) ?>"<?= $u['grupo'] === $c ? ' selected' : '' ?>><?= $h($gm['n']) ?></option><?php endif; ?></select></form></td>
 <td class="mut"><?= !$u['activo'] ? '<span class="tg r">desactivado</span>' : (!$u['pass_hash'] ? '<span class="tg a">falta crear contraseña</span>' : ($u['ultimo'] ? 'entró ' . $h($hace((int)$u['ultimo'])) : 'nunca entró')) ?></td>
 <td class="acc2">
- <form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="link_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="sec"><?= $u['pass_hash'] ? $IC('llave') . ' Nueva contraseña' : $IC('link') . ' Link de activación' ?></button></form>
+ <form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="link_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="sec"><?= $u['pass_hash'] ? $IC('llave') . ' QR nueva contraseña' : $IC('link') . ' QR para activar' ?></button></form>
  <?php if (!$esYo): ?><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="activo_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="on" value="<?= $u['activo'] ? 0 : 1 ?>"><button class="sec"><?= $u['activo'] ? 'Desactivar' : 'Activar' ?></button></form>
  <form method="post" class="inl" onsubmit="return confirm('¿Borrar la cuenta de <?= $h($u['nombre']) ?>?')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="borrar_kine"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>"><button class="ib" title="Borrar"><?= $IC('borrar') ?></button></form><?php endif; ?>
 </td></tr>
@@ -612,6 +619,8 @@ function etiquetar(raiz){(raiz||document).querySelectorAll('table').forEach(tb=>
  tb.classList.add('rt');hr.classList.add('rh');const ls=[...hr.cells].map(c=>c.textContent.trim());
  [...tb.rows].forEach(r=>{if(r===hr)return;let i=0;[...r.cells].forEach(c=>{if(ls[i]&&!c.hasAttribute('colspan'))c.dataset.l=ls[i];else if(!ls[i])c.classList.add('full');i+=c.colSpan||1})})})}
 etiquetar();
+// QR del link nuevo, ya dibujado (sin tocar nada)
+document.querySelectorAll('[data-qrin]').forEach(b=>{if(!window.qrcode){b.textContent='No se pudo cargar el QR';return}const qr=qrcode(0,'M');qr.addData(b.dataset.qrin);qr.make();b.innerHTML=qr.createSvgTag({cellSize:6,margin:2})});
 // ---- alto del encabezado para que las solapas queden pegadas debajo
 function altoHeader(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')}
 addEventListener('resize',altoHeader);altoHeader();
@@ -622,7 +631,7 @@ document.getElementById('instalar')?.addEventListener('click',async()=>{if(!inst
 addEventListener('appinstalled',()=>{const b=document.getElementById('instalar');if(b)b.hidden=true;altoHeader()});
 // la solapa elegida: al cambiar, arriba de todo
 addEventListener('hashchange',()=>scrollTo({top:0}));
-try{history.scrollRestoration='manual'}catch(e){}addEventListener('load',()=>setTimeout(()=>scrollTo(0,0),0));
+try{history.scrollRestoration='manual'}catch(e){}addEventListener('load',()=>setTimeout(()=>{const q=document.querySelector('[data-qrin]');if(q)q.scrollIntoView({block:'center'});else scrollTo(0,0)},0));
 setInterval(vivo,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)vivo()});
 </script>
 </body></html>
