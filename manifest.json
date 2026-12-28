@@ -2,7 +2,7 @@
  "name": "Kinesa",
  "short_name": "Kinesa",
  "start_url": "/inicio",
- "scope": "/",
+ "scope": "/inicio",
  "display": "fullscreen",
  "orientation": "portrait",
  "background_color": "#125b50",
