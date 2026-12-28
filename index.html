@@ -385,7 +385,7 @@ header>div:not(.s){flex:1;min-width:0}#hNom{overflow:hidden}#hNom .hg{overflow:h
 <div id="hoja"><div class="h">
  <h2 style="display:flex;align-items:center;gap:8px"><span style="flex:1">Terapia para <span id="hAp"></span></span><button class="micc" id="bDicH" hidden title="Dictar terapias"><svg class="ki"><use href="img/iconos.svg#mic"/></svg></button></h2>
  <div class="grupo"><svg class="ki"><use href="img/iconos.svg#terapias"/></svg> Fisioterapia · máquinas</div><div class="grid g4" id="hTer"></div>
- <div class="grupo"><svg class="ki"><use href="img/iconos.svg#gym"/></svg> Gimnasio</div><div class="grid g3" id="hGym"></div>
+ <div class="grupo"><svg class="ki"><use href="img/iconos.svg#gym"/></svg> Gimnasio</div><div class="grid g2" id="hGym"></div>
  <label class="l">Tiempo</label>
  <div class="grid g5t" id="hMin"></div>
  <div class="fila"><label class="otro">Otro <input id="hOtro" type="number" inputmode="numeric" min="1" max="240" placeholder="min"></label><label class="otro">Sacar a las <input id="hHora" type="time"></label></div>
@@ -412,10 +412,10 @@ const haceTxt=v=>{const m=Math.round((ahora()-v)/60000);return m<1?'recién':m<6
 const HS={};const hashP=p=>{const {u,...r}=p;return JSON.stringify(r)};
 function ajustarReloj(t0,t1,srv){if(!srv)return;const rtt=t1-t0;if(rtt>offRtt*1.5+300)return;offRtt=Math.min(offRtt,rtt);const o=srv-(t0+t1)/2;OFF=Math.abs(o-OFF)<1500&&OFF?OFF*0.7+o*0.3:o;try{localStorage.setItem('kinesa_off',Math.round(OFF))}catch(e){}}
 
-const TER=['TENS','Onda corta','Magneto','Infrarrojo','Criógeno','Gym','Bicicleta','Cinta'];
-const SINT=['Gym'];const GYMS=['Gym','Bicicleta','Cinta'];
+const TER=['TENS','Onda corta','Magneto','Infrarrojo','Criógeno','Gym','Bicicleta','Cinta','Ejercicios'];
+const SINT=['Gym','Ejercicios'];const GYMS=['Gym','Bicicleta','Cinta'];
 const IC=(n,c)=>'<svg class="ki'+(c?' '+c:'')+'" aria-hidden="true"><use href="img/iconos.svg#'+n+'"/></svg>';
-const TICO={TENS:'tens','Onda corta':'calor',Magneto:'magneto',Infrarrojo:'infrarrojo','Criógeno':'crio',Gym:'gym',Bicicleta:'bici',Cinta:'cinta'};
+const TICO={TENS:'tens','Onda corta':'calor',Magneto:'magneto',Infrarrojo:'infrarrojo','Criógeno':'crio',Gym:'gym',Bicicleta:'bici',Cinta:'cinta',Ejercicios:'kine'};
 const ico=n=>IC(TICO[n]||'equipo');
 // equipo escrito por el admin → ícono (onda corta = calor, US = ultrasonido…); lo que no se reconoce queda como texto
 const EQK=[[/onda|diaterm|calor|termo|compresa|microonda/,'calor'],[/^us$|ultra/,'us'],[/tens|electro|corriente|interferen|^ems$|rusa/,'tens'],[/l[aá]ser/,'laser'],[/magnet/,'magneto'],[/infrarr|^ir$|l[aá]mpara/,'infrarrojo'],[/crio|fr[ií]o|hielo/,'crio'],[/bici/,'bici'],[/cinta/,'cinta'],[/pesa|mancuern|gym/,'gym']];
@@ -511,7 +511,7 @@ $('bIng').onclick=()=>{const ap=$('iAp').value.trim().toUpperCase();if(!ap||(USA
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const sinT=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const NUMW={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,sesenta:60};
-const DTER=[[/^(onda|ondas|ondacorta|diatermia|oc)$/,'Onda corta',1],[/^(tens|tenz|tems|ten|tes|tenss|electro|electros|electrodo|electrodos|electroestimulacion|electroestimulador|estimulador|corriente|corrientes)$/,'TENS'],[/^(magneto|magnetoterapia|magnetos|magnetico|mag)$/,'Magneto'],[/^(infrarrojo|infrarojo|infra|infrarrojos|lampara|lamparita|ir)$/,'Infrarrojo',2],[/^(criogeno|crio|crioterapia|hielo|frio)$/,'Criógeno'],[/^(gym|gim|gimnasio|yim|jim|gimnacio)$/,'Gym'],[/^(bici|bicicleta|bicis)$/,'Bicicleta'],[/^(cinta|caminadora)$/,'Cinta']];
+const DTER=[[/^(onda|ondas|ondacorta|diatermia|oc)$/,'Onda corta',1],[/^(tens|tenz|tems|ten|tes|tenss|electro|electros|electrodo|electrodos|electroestimulacion|electroestimulador|estimulador|corriente|corrientes)$/,'TENS'],[/^(magneto|magnetoterapia|magnetos|magnetico|mag)$/,'Magneto'],[/^(infrarrojo|infrarojo|infra|infrarrojos|lampara|lamparita|ir)$/,'Infrarrojo',2],[/^(criogeno|crio|crioterapia|hielo|frio)$/,'Criógeno'],[/^(gym|gim|gimnasio|yim|jim|gimnacio)$/,'Gym'],[/^(ejercicio|ejercicios|ejercitacion|ejer|rutina|rutinas)$/,'Ejercicios'],[/^(bici|bicicleta|bicis)$/,'Bicicleta'],[/^(cinta|caminadora)$/,'Cinta']];
 const RELL=new Set(['paciente','ingresar','ingreso','ingresa','nuevo','nueva','el','la','senor','senora','sr','sra','agregar','anota','anotar','apellido','con','en','y','despues','luego','sigue','mas','a','al','de','por','minutos','minuto','min','mins','hace','hacer','que','le','lo','va','pone','poner','ponele','arranca','primero','para','tiene','hoy','ahora','vino','llego','entra','entro','esta','y','e','despues','sesion','terapia','terapias']);
 function dicParse(txt,conAp){
  const ow0=txt.replace(/[°º#]/g,' ').replace(/([a-záéíóúñ])(\d)/gi,'$1 $2').replace(/(\d)([a-záéíóúñ])/gi,'$1 $2').replace(/[,.;:!?¿¡«»"]/g,' ').split(/\s+/).filter(Boolean),w=[],ow=[];
@@ -594,7 +594,7 @@ function pedirNotif(){if(NAT)return;try{if(!SUB||('Notification'in window&&Notif
 let hP=null,hT=null,hM=null;
 function abrirHoja(p){hP=p;hT=null;hM=null;$('hOtro').value='';$('hHora').value='';$('hAp').textContent=p.ap;armarHoja();$('hoja').classList.add('on')}
 function armarHoja(){const ya=new Set(hP.ter.filter(t=>!t.saq).map(t=>t.n));
- $('hTer').innerHTML='';$('hGym').innerHTML='';TER.forEach(n=>{const b=document.createElement('button');b.className='tb'+(hT===n?' sel':'')+(ya.has(n)&&hT!==n?' ya':'');b.innerHTML=(ya.has(n)?'✓ ':'')+ico(n)+' '+esc(n);b.onclick=()=>{hT=n;if(SINT.includes(n))hM=0;else if(hM===null||hM===0)hM=n==='TENS'?15:10;armarHoja()};$(GYMS.includes(n)?'hGym':'hTer').appendChild(b)});
+ $('hTer').innerHTML='';$('hGym').innerHTML='';TER.forEach(n=>{const b=document.createElement('button');b.className='tb'+(hT===n?' sel':'')+(ya.has(n)&&hT!==n?' ya':'');b.innerHTML=(ya.has(n)?'✓ ':'')+ico(n)+' '+esc(n);b.onclick=()=>{hT=n;if(SINT.includes(n))hM=0;else if(hM===null||hM===0)hM=n==='TENS'?15:10;armarHoja()};$(GYMS.includes(n)||n==='Ejercicios'?'hGym':'hTer').appendChild(b)});
  $('hMin').innerHTML='';MINS.forEach(m=>{const b=document.createElement('button');b.className='tb'+(hM===m&&!$('hOtro').value&&!$('hHora').value?' sel':'');b.textContent=m?m+"'":'Sin';b.onclick=()=>{hM=m;$('hOtro').value='';$('hHora').value='';armarHoja()};$('hMin').appendChild(b)});
  $('hOtro').parentNode.classList.toggle('sel',!!$('hOtro').value);$('hHora').parentNode.classList.toggle('sel',!!$('hHora').value);
  $('hAdd').disabled=!hT;$('hSig').disabled=!hT;$('hAdd').textContent=hT?'＋ '+hT+(hM?($('hHora').value?' → '+$('hHora').value:' '+Math.round(hM)+"'"):''):'＋ Agregar';
@@ -705,7 +705,7 @@ function ofertas(){if(!KINE)return;let cambio=0;
   if(p.rech&&p.k===KINE){toast(p.rech.por+' no tomó a '+p.ap+': volvió a tu lista');delete p.rech;setTimeout(guardar,0)}});
  if(cambio)try{localStorage.setItem('kinesa_ofv',JSON.stringify([...OFV].slice(-200)))}catch(e){}}
 function consHTML(mios){const A2=enSala();const oc={};A2.forEach(p=>{if(p.lug)(oc[p.lug]=oc[p.lug]||[]).push(p)});
-  const ABR={'Onda corta':'OC','Infrarrojo':'IR','TENS':'TENS','Magneto':'MAG','Criógeno':'CRIO','Bicicleta':'BICI','Cinta':'CINTA','Gym':'GYM'};const abr=n=>ABR[n]||String(n).slice(0,5).toUpperCase();
+  const ABR={'Onda corta':'OC','Infrarrojo':'IR','TENS':'TENS','Magneto':'MAG','Criógeno':'CRIO','Bicicleta':'BICI','Cinta':'CINTA','Ejercicios':'EJER','Gym':'GYM'};const abr=n=>ABR[n]||String(n).slice(0,5).toUpperCase();
 const prox=p=>{const v=p.ter.filter(t=>!t.saq&&t.min);if(!v.length){const g=p.ter.find(t=>!t.saq);return g?`<i class="cs"><u>${esc(abr(g.n))}</u><b>${durM(ahora()-g.ini)}</b></i>`:''}
  const t=v.sort((a,b)=>resto(a)-resto(b))[0],r=resto(t);return `<i class="${r<=0?'cf':r<=120000?'cp':''}"><u>${esc(abr(t.n))}${v.length>1?' +'+(v.length-1):''}</u><b>${r<=0?'+'+durS(-r):mmss(r)}</b></i>`};
   const cel=(l,txt)=>{const pT=oc[l]||[],ps=mios?pT.filter(mio):pT;const eqx=eqDe(l);const comp=esComp(l);
@@ -807,7 +807,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='107';
+const KVER='108';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
