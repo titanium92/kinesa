@@ -31,18 +31,21 @@ if ($a === 'online') {   // quién tiene la app: verde = usándola, naranja = au
     try { $ins(); } catch (Throwable $e) { $mk(); $ins(); }   // la tabla se crea sola la primera vez
     if ($fuera) n7json(200, ['ok' => true]);
     if (random_int(1, 50) === 1) n7q('DELETE FROM n7k_online2 WHERE t < ?', [$t - 7 * 86400000]);
+    // los kines que hoy son de tu grupo (cuentas activas): los borrados o desactivados ya no aparecen
+    $kg = []; if ($c !== '') foreach (n7q('SELECT nombre FROM nk_usuarios WHERE grupo = ? AND activo = 1', [$c])->fetchAll() as $r) $kg[mb_strtoupper($r['nombre'])] = $r['nombre'];
     // por nombre: el aparato más activo de cada kine
     $por = [];
     foreach (n7q('SELECT dev, nombre, grupo, t, oculto FROM n7k_online2 WHERE t > ? ORDER BY t DESC LIMIT 300', [$t - 12 * 3600000])->fetchAll() as $r) {
         $sync = $g !== '' && $r['grupo'] === $g; $yo = $r['dev'] === $dev;
         $est = ((!$r['oculto'] && $r['t'] > $t - 32000) || ($r['oculto'] && $r['t'] > $t - 180000)) ? 'on' : ($r['t'] > $t - 600000 ? 'aus' : 'off');   // al salir de la app queda verde 3 min
         if (!$sync && !$yo && $est !== 'on') continue;   // de los que no son de tu grupo, solo los que están usando la app
+        if ($sync && !$yo && !isset($kg[mb_strtoupper($r['nombre'])])) continue;   // ya no tiene cuenta en tu grupo
         $k = mb_strtoupper($r['nombre']) . '|' . ($sync ? 1 : 0); $rank = ['on' => 3, 'aus' => 2, 'off' => 1][$est];
         if (!isset($por[$k]) || $rank > $por[$k]['r'] || $yo) $por[$k] = ['n' => $r['nombre'], 'yo' => $yo || !empty($por[$k]['yo']), 'sync' => $sync, 'e' => $yo ? 'on' : $est, 'r' => $rank, 'v' => (int)$r['t']];
     }
     $l = array_values(array_map(fn($x) => ['n' => $x['n'], 'yo' => $x['yo'], 'sync' => $x['sync'], 'e' => $x['e'], 'v' => $x['v']], $por));
     usort($l, fn($a, $b) => [$b['yo'], ['on' => 3, 'aus' => 2, 'off' => 1][$b['e']], $a['n']] <=> [$a['yo'], ['on' => 3, 'aus' => 2, 'off' => 1][$a['e']], $b['n']]);
-    n7json(200, ['l' => $l, 't' => (int)(microtime(true) * 1000)]);
+    n7json(200, ['l' => $l, 'kg' => array_values($kg), 't' => (int)(microtime(true) * 1000)]);
 }
 if ($a === 'sync') {
     $yo = nkYo(); $c = (string)$yo['grupo'];

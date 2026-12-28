@@ -758,7 +758,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='99';
+const KVER='100';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
@@ -770,9 +770,11 @@ $('nIn').onkeydown=e=>{if(e.key==='Enter')$('nOk').click()};
 function onBadge(){const c={on:0,aus:0,off:0};(ONL||[]).forEach(o=>c[o.e||'on']++);const h=['on','aus','off'].filter(e=>e==='on'||c[e]).map(e=>`<i class="kd ${e}"></i>${c[e]}`).join('<span style="opacity:.4;margin:0 5px">·</span>');$('onN').innerHTML=h}
 if(ONL.length)onBadge();
 let DEV=localStorage.getItem('kinesa_dev');if(!DEV||DEV.length!==16){DEV=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('kinesa_dev',DEV)}
-function companeros(){const a=new Set(P().filter(p=>p.k&&p.k!==KINE).map(p=>p.k));(ONL||[]).forEach(o=>{if(o.sync&&!o.yo&&o.n&&o.n!==KINE)a.add(o.n)});return CODE?[...a].sort():[]}
+let KG=null;try{KG=JSON.parse(localStorage.getItem('kinesa_kg'))}catch(e){}
+// compañeros: las cuentas activas del grupo (las borradas o desactivadas desaparecen); sin ese dato, como antes
+function companeros(){if(!CODE)return[];if(Array.isArray(KG))return KG.filter(n=>n&&n!==KINE).sort();const a=new Set(P().filter(p=>p.k&&p.k!==KINE).map(p=>p.k));(ONL||[]).forEach(o=>{if(o.sync&&!o.yo&&o.n&&o.n!==KINE)a.add(o.n)});return[...a].sort()}
 async function latir(){if(!KINE||!TOK())return;try{const t0=Date.now();const rr=await api('sync.php?a=online',{dev:DEV});const j=await rr.json();if(rr.status===401){cuentaFuera(j.error);return}
- ajustarReloj(t0,Date.now(),j.t);if(j.l){ONL=j.l;try{syUI()}catch(e){}try{localStorage.setItem('kinesa_onl',JSON.stringify(ONL))}catch(e){}onBadge();render();if($('onO').classList.contains('on'))onUI()}}catch(e){$('onN').textContent='–'}}
+ ajustarReloj(t0,Date.now(),j.t);if(Array.isArray(j.kg)){KG=j.kg;try{localStorage.setItem('kinesa_kg',JSON.stringify(KG))}catch(e){}}if(j.l){ONL=j.l;try{syUI()}catch(e){}try{localStorage.setItem('kinesa_onl',JSON.stringify(ONL))}catch(e){}onBadge();render();if($('onO').classList.contains('on'))onUI()}}catch(e){$('onN').textContent='–'}}
 function onUI(){const L={on:'usando la app',aus:'ausente',off:'desconectado'};$('onL').innerHTML=ONL.length?ONL.map(o=>{const e=o.e||'on';return `<div class="onr"><i class="kd ${e}"></i>${esc(o.n||'Sin nombre')}${o.sync?' '+IC('grupo','kis'):''}<small>${o.yo?'vos':L[e]+(e!=='on'&&o.v?' · '+haceTxt(o.v):'')}</small></div>`}).join(''):'<div class="vacio">Nadie más por ahora</div>'}
 $('bOn').title='Conectados';$('bOn').onclick=()=>{onUI();$('onO').classList.add('on');latir()};$('onCerrar').onclick=()=>$('onO').classList.remove('on');$('onO').onclick=e=>{if(e.target.id==='onO')$('onO').classList.remove('on')};
 setInterval(()=>{if(!document.hidden)latir()},5000);

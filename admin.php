@@ -135,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && n7csrfOk($_POST['csrf'] ?? null)) {
         $on = !empty($_POST['on']) ? 1 : 0; n7q('UPDATE nk_usuarios SET activo = ? WHERE id = ?', [$on, $u['id']]); if (!$on) n7q('DELETE FROM nk_tokens WHERE usuario_id = ?', [$u['id']]);
         $ok = $u['nombre'] . ($on ? ' volvió a tener acceso.' : ' quedó desactivado: ya no puede entrar.');
     }
-    if ($a === 'borrar_kine' && ($u = $usuMio($_POST['id'] ?? 0)) && (!$ADM || (int)$u['id'] !== (int)$ADM['id'])) { n7q('DELETE FROM nk_tokens WHERE usuario_id = ?', [$u['id']]); n7q('DELETE FROM nk_usuarios WHERE id = ?', [$u['id']]); $ok = 'Cuenta de ' . $u['nombre'] . ' borrada.'; }
+    if ($a === 'borrar_kine' && ($u = $usuMio($_POST['id'] ?? 0)) && (!$ADM || (int)$u['id'] !== (int)$ADM['id'])) { n7q('DELETE FROM nk_tokens WHERE usuario_id = ?', [$u['id']]); if ($u['grupo']) n7q('DELETE FROM n7k_online2 WHERE nombre = ? AND grupo = ?', [$u['nombre'], substr(sha1('kinesa' . $u['grupo']), 0, 12)]); n7q('DELETE FROM nk_usuarios WHERE id = ?', [$u['id']]); $ok = 'Cuenta de ' . $u['nombre'] . ' borrada.'; }
     if ($a === 'espacios' && $CL) {
         $viejo = array_column(nkLayout($CL), null, 'id'); $nuevo = []; $ids = [];
         foreach ((array)($_POST['ar'] ?? []) as $r) {
