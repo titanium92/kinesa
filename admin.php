@@ -164,6 +164,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && n7csrfOk($_POST['csrf'] ?? null)) {
         if ($hecho) { n7q('UPDATE n7k_sync SET data = ?, t = ? WHERE code = ?', [json_encode($ps, JSON_UNESCAPED_UNICODE), $t, $g['code']]); $ok = "{$hecho} pasó a {$k}."; }
         $pdo->commit();
     }
+    if ($a === 'quitar_pac' && ($g = $grupoMio((string)($_POST['code'] ?? '')))) {   // sacar de la lista un paciente (ej: de un kine que ya no está)
+        $pid = (string)($_POST['pid'] ?? '');
+        $pdo = n7db(); $pdo->beginTransaction(); $row = n7q('SELECT data FROM n7k_sync WHERE code = ? FOR UPDATE', [$g['code']])->fetch();
+        $ps = $row ? (json_decode($row['data'], true) ?: []) : []; $hecho = '';
+        foreach ($ps as &$p) if ((string)($p['id'] ?? '') === $pid && empty($p['del'])) { $p['del'] = $t; $p['u'] = max((int)($p['u'] ?? 0), $t) + 1; $p['_s'] = $t; unset($p['rev'], $p['dx']); $hecho = (string)($p['ap'] ?? 'El paciente'); } unset($p);
+        if ($hecho) { n7q('UPDATE n7k_sync SET data = ?, t = ? WHERE code = ?', [json_encode($ps, JSON_UNESCAPED_UNICODE), $t, $g['code']]); $ok = "{$hecho} se quitó de la lista."; }
+        $pdo->commit();
+    }
     if ($a === 'olvidar' && preg_match('/^[a-f0-9]{16}$/', (string)($_POST['dev'] ?? ''))) { n7q('DELETE FROM n7k_online2 WHERE dev = ?', [$_POST['dev']]); $ok = 'Dispositivo quitado de la lista.'; }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') { $_SESSION['nk_ok'] = $ok; $_SESSION['nk_link'] = $link; header('Location: /admin', true, 303); exit; }
@@ -298,6 +306,7 @@ tr.movida td{animation:movF .7s ease-out}@keyframes movF{from{background:#e3f4ee
 .lqr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.qrin{background:#fff;border:1.5px solid #cfe5dc;border-radius:14px;padding:8px;line-height:0;flex:none}.qrin svg{width:210px;height:210px;display:block}
 .lqt{flex:1;min-width:220px;display:grid;gap:8px}.lqp{font-size:15px}.lqt ol{padding-left:18px;display:grid;gap:3px;font-size:13.5px}
 @media (max-width:700px){.lqr{flex-direction:column;align-items:stretch}.qrin{align-self:center}.qrin svg{width:min(70vw,260px);height:min(70vw,260px)}}
+button.quitar{background:#fde4e4;color:#b42318;display:inline-flex;align-items:center;gap:5px}button.quitar:hover{background:#fbd0d0}
 /* ===== Kinesa Admin: app instalable + diseño responsive ===== */
 html{-webkit-text-size-adjust:100%}body{min-height:100dvh}
 header{background:#102228;position:sticky;top:0;z-index:30;padding:calc(12px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 12px calc(18px + env(safe-area-inset-left));flex-wrap:wrap;box-shadow:0 2px 12px #0003}
@@ -433,9 +442,11 @@ button,.sec,select{min-height:34px}
 <td><?php $otros = array_filter($usuarios, fn($u) => $u['grupo'] === ($p['_g'] ?? '') && $u['activo'] && $u['nombre'] !== ($p['k'] ?? '')); if ($otros): ?><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="pasar"><input type="hidden" name="code" value="<?= $h($p['_g']) ?>"><input type="hidden" name="pid" value="<?= $h((string)$p['id']) ?>"><select name="k" onchange="if(this.value&&confirm('¿Pasar a <?= $h($p['ap'] ?? '') ?> a '+this.value+'?'))this.form.submit();else this.value=''"><option value="">→</option><?php foreach ($otros as $u): ?><option><?= $h($u['nombre']) ?></option><?php endforeach; ?></select></form><?php endif; ?></td></tr>
 <?php endforeach; if (!$sala): ?><tr><td colspan="7" class="mut">No hay pacientes en sesión ahora.</td></tr><?php endif; ?></table></section>
 <section><h2><span class="kb"><?= $IC('pendiente') ?></span> SIN EVOLUCIONAR <span class="mut" style="font-weight:600">· <?= count($pend) ?></span></h2>
-<table><tr><th>Paciente</th><th>Fisio</th><th>Horario</th><th>Terapias</th></tr>
-<?php foreach ($pend as $p): ?><tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= $h($fecha((int)$p['lleg'])) ?>–<?= $h(gmdate('H:i', (int)((int)$p['sal'] / 1000) - 3 * 3600)) ?></td>
-<td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; ?></td></tr><?php endforeach; if (!$pend): ?><tr><td colspan="4" class="mut">Todo evolucionado.</td></tr><?php endif; ?></table></section>
+<table><tr><th>Paciente</th><th>Fisio</th><th>Horario</th><th>Terapias</th><th>Acciones</th></tr>
+<?php foreach ($pend as $p): $kAct = array_filter($usuarios, fn($u) => $u['grupo'] === ($p['_g'] ?? '') && $u['activo']); $existe = (bool)array_filter($kAct, fn($u) => $u['nombre'] === ($p['k'] ?? '')); $otros = array_filter($kAct, fn($u) => $u['nombre'] !== ($p['k'] ?? '')); $apJ = $h(json_encode((string)($p['ap'] ?? ''), JSON_UNESCAPED_UNICODE)); ?><tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"<?= $existe ? '' : ' style="background:#fde8e8;color:#b42318"' ?>><?= $h($p['k'] ?? '—') ?></span><?= $existe ? '' : ' <span class="mut" style="font-size:12px">ya no tiene cuenta</span>' ?></td><td><?= $h($fecha((int)$p['lleg'])) ?>–<?= $h(gmdate('H:i', (int)((int)$p['sal'] / 1000) - 3 * 3600)) ?></td>
+<td><?php foreach ($p['ter'] ?? [] as $x) echo '<span class="chip">' . $h($x['n'] ?? '') . '</span>'; ?></td>
+<td class="acc2"><?php if ($otros): ?><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="pasar"><input type="hidden" name="code" value="<?= $h($p['_g']) ?>"><input type="hidden" name="pid" value="<?= $h((string)$p['id']) ?>"><select name="k" onchange="if(this.value&&confirm('¿Pasar a '+<?= $apJ ?>+' a '+this.value+'?'))this.form.submit();else this.value=''"><option value="">Pasar a…</option><?php foreach ($otros as $u): ?><option><?= $h($u['nombre']) ?></option><?php endforeach; ?></select></form><?php endif; ?>
+<form method="post" class="inl" onsubmit="return confirm('¿Quitar a '+<?= $apJ ?>+' de la lista? Se borra también de los celus de los kines.')"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="quitar_pac"><input type="hidden" name="code" value="<?= $h($p['_g']) ?>"><input type="hidden" name="pid" value="<?= $h((string)$p['id']) ?>"><button class="sec quitar"><?= $IC('borrar') ?> Quitar</button></form></td></tr><?php endforeach; if (!$pend): ?><tr><td colspan="5" class="mut">Todo evolucionado.</td></tr><?php endif; ?></table></section>
 <section><h2><span class="kb"><?= $IC('evolucionado') ?></span> EVOLUCIONADOS hoy <span class="mut" style="font-weight:600">· <?= count($evos) ?></span></h2>
 <table><tr><th>Paciente</th><th>Fisio</th><th>Horario</th><th>Terapias</th><th>Evolucionado</th></tr>
 <?php foreach ($evos as $p): ?><tr><td><b><?= $h($p['ap'] ?? '') ?></b></td><td><span class="chip"><?= $h($p['k'] ?? '—') ?></span></td><td><?= $h(gmdate('H:i', (int)((int)$p['lleg'] / 1000) - 3 * 3600)) ?>–<?= !empty($p['sal']) ? $h(gmdate('H:i', (int)((int)$p['sal'] / 1000) - 3 * 3600)) : '' ?></td>
