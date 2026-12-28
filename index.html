@@ -96,6 +96,12 @@ input.in:focus{border-color:var(--v2)}input[type=time].in{width:136px;text-trans
 .kt{display:flex;gap:5px;flex:none;overflow-x:auto;scrollbar-width:none}.kt::-webkit-scrollbar{display:none}
 .kt button{border:1.5px solid #d4dfdf;background:#fff;border-radius:16px;padding:5px 12px;font-weight:800;font-size:12.5px;white-space:nowrap;color:var(--g)}.kt button.on{background:var(--v);border-color:var(--v);color:#fff}
 .kk{font-size:10.5px;font-weight:800;background:#eee6ff;color:#6b3fc4;border-radius:6px;padding:1px 6px;text-transform:none;vertical-align:2px}
+.kof{font-size:10.5px;font-weight:800;background:#fff3d6;color:#9a5d00;border-radius:6px;padding:1px 6px;text-transform:none;vertical-align:2px}
+.ofr{display:flex;align-items:center;gap:8px;background:#fff8e6;border:1.5px solid #f3c76b;border-radius:12px;padding:8px 8px 8px 12px;margin:0 0 8px;grid-column:1/-1}
+.card.pend{border:2px dashed #f3c76b !important;background:#fffdf6}
+.ofr-t{flex:1 1 160px;min-width:0}.ofr-t b{display:block;font-size:15px;color:#5b3a00}.ofr-t small{display:block;color:#8a6a2a;font-size:12.5px;font-weight:600}
+.ofr button{border:0;border-radius:11px;padding:11px 16px;font-weight:800;font-size:14px;cursor:pointer}
+.ofr-si{background:var(--v,#125b50);color:#fff}.ofr-no{background:#fff;color:#8a6a2a;box-shadow:inset 0 0 0 1.5px #f3c76b}
 .tses{color:var(--v);font-variant-numeric:tabular-nums}.tsc{order:9;font-size:11.5px;font-weight:800;color:var(--v);font-variant-numeric:tabular-nums;flex:none;margin-left:2px}
 .hoyb{flex:none;background:#fff;border-radius:10px;padding:7px 11px;font-size:13px;color:var(--g);box-shadow:0 1px 2px #0001}.hoyb b{color:var(--v)}
 .maq{display:flex;flex-wrap:wrap;gap:6px;flex:none}.mq{background:#fff;border:1.5px solid #cfe3e1;border-radius:9px;padding:5px 10px;font-weight:700;font-size:13px}.mq b{color:var(--v);margin-left:3px}.mq.g{background:#f1f4ff;border-color:#d6defa}
@@ -463,6 +469,11 @@ function estadoAvisos(){const b=document.getElementById('bAvis');if(!b)return;if
 const hm=t=>new Date(t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
 let KINE=localStorage.getItem('kinesa_kine')||'',VER='yo';
 const mio=p=>!p.k||!KINE||p.k===KINE;
+// Pasar un paciente a otro fisio: le aparece en su lista como PENDIENTE (p.of = {a, de, t}) hasta que toca el tilde.
+// Si lo rechaza, vuelve a quien lo pasó.
+function ofrecer(p,otro){if(!otro||otro===KINE||!KINE){if(otro)p.k=otro;delete p.of;return false}p.k=otro;p.of={a:otro,de:KINE,t:ahora()};delete p.rech;return true}
+function aceptarP(p){delete p.of;guardar();render();toast('✓ '+p.ap+' quedó en tu lista')}
+function rechazarP(p){const de=p.of&&p.of.de;p.rech={por:KINE,t:ahora()};if(de)p.k=de;delete p.of;guardar();render();toast(p.ap+' volvió a '+(de||'quien lo pasó'))}
 const visible=p=>VER==='todos'?true:VER==='yo'?mio(p):p.k===VER;
 const P=()=>S.p.filter(p=>!p.del);
 const misP=()=>P().filter(mio);
@@ -494,8 +505,8 @@ const chk=()=>{$('bIng').disabled=!($('iAp').value.trim()&&(selL||!USA))};
 $('iAp').oninput=chk;setTimeout(()=>{$('bCanc').onclick=()=>{$('iAp').value='';selL=null;cerrarIng()}});$('iAp').onkeydown=e=>{if(e.key==='Enter'){if(!$('bIng').disabled)$('bIng').click();else $('iAp').blur()}};
 $('bIng').onclick=()=>{const ap=$('iAp').value.trim().toUpperCase();if(!ap||(USA&&!selL))return;
  let lleg=ahora();const [h,m]=($('iHo').value||'').split(':').map(Number);if(!isNaN(h)){const d=new Date(ahora());d.setHours(h,m,0,0);lleg=d.getTime()}
- const p={id:ahora()*100+Math.floor(Math.random()*100),k:(PARA||KINE)||undefined,ap,lug:selL||null,lleg,sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)];guardar();
- const paraOtro=PARA;$('iAp').value='';selL=null;PARA='';chk();pedirNotif();$('ingO').classList.remove('on');$('iAp').blur();ir('ahora');if(paraOtro){VER=paraOtro;toast('✓ '+ap+' para '+paraOtro)}abrirHoja(p)};
+ const p={id:ahora()*100+Math.floor(Math.random()*100),k:KINE||undefined,ap,lug:selL||null,lleg,sal:0,evo:0,ter:[]};const ofr=ofrecer(p,PARA);S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)];guardar();
+ const paraOtro=PARA;$('iAp').value='';selL=null;PARA='';chk();pedirNotif();$('ingO').classList.remove('on');$('iAp').blur();ir('ahora');if(paraOtro){if(!ofr)VER=paraOtro;toast(ofr?'✓ '+ap+': le avisamos a '+paraOtro+' para que lo acepte':'✓ '+ap+' para '+paraOtro)}abrirHoja(p)};
 // ---------- DICTADO: «Gómez, box 3, onda corta 10, después TENS 15 y gym» ----------
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const sinT=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -573,9 +584,9 @@ if(SRec){$('bDic').hidden=false;$('bDicH').hidden=false}
 $('bDic').onclick=()=>dicAbrir('ing');$('bDicH').onclick=()=>dicAbrir('hoja',hP);$('dMic').onclick=()=>{if($('dicO').classList.contains('esc'))dicTerminar();else dicEscuchar()};
 $('dCanc').onclick=dicCerrar;$('dListo').onclick=()=>dicTerminar();$('dicO').onclick=e=>{if(e.target.id==='dicO')dicCerrar()};
 $('dOk').onclick=()=>{const r=dRes;if(!r)return;let p=dPac;
- if(dModo==='ing'){const ap=($('dAp').value||'').trim().toUpperCase();if(!ap)return;p={id:ahora()*100+Math.floor(Math.random()*100),k:(r.para||KINE)||undefined,ap,lug:r.lug&&(!ocupado(r.lug)||esComp(r.lug))?r.lug:null,lleg:ahora(),sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)]}
+ if(dModo==='ing'){const ap=($('dAp').value||'').trim().toUpperCase();if(!ap)return;p={id:ahora()*100+Math.floor(Math.random()*100),k:KINE||undefined,ap,lug:r.lug&&(!ocupado(r.lug)||esComp(r.lug))?r.lug:null,lleg:ahora(),sal:0,evo:0,ter:[]};r.ofr=ofrecer(p,r.para);S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)]}
  if(!p)return;const ya=p.ter.some(t=>!t.saq);r.ters.forEach((x,i)=>{if(i===0&&!ya)empezarSig(p,x);else(p.sig=p.sig||[]).push({n:x.n,min:x.min})});
- selL=null;guardar();dicCerrar();ir('ahora');if(dModo==='ing'&&r.para)VER=r.para;toast('✓ '+p.ap+(dModo==='ing'&&r.para?' para '+r.para:'')+(r.ters.length?' · '+r.ters.map(x=>x.n).join(' → '):''));if(dModo==='ing')pedirNotif();render()};
+ selL=null;guardar();dicCerrar();ir('ahora');if(dModo==='ing'&&r.para&&!r.ofr)VER=r.para;toast('✓ '+p.ap+(dModo==='ing'&&r.para?(r.ofr?' · esperando que '+r.para+' lo acepte':' para '+r.para):'')+(r.ters.length?' · '+r.ters.map(x=>x.n).join(' → '):''));if(dModo==='ing')pedirNotif();render()};
 function pedirNotif(){if(NAT)return;try{if(!SUB||('Notification'in window&&Notification.permission==='default'))activarAvisos(false)}catch(e){}}
 // ---- hoja de terapias
 let hP=null,hT=null,hM=null;
@@ -618,7 +629,7 @@ function fila(p,lista,nro){const vivas=p.ter.filter(t=>!t.saq);const alerta=viva
  const ch=vivas.slice().sort((a,b)=>a.ini-b.ini).map(t=>{if(!t.min)return `<span class="tc sin">${ico(t.n)}<span class="tn">${esc(t.n)}</span><b>${durM(ahora()-t.ini)}</b></span>`;const r=resto(t),f=r<=0,fr=Math.max(0,Math.min(1,r/(t.min*60000))),hu=Math.round(120*fr);
   return `<span class="tc${f?' f':''}" style="--h:${hu}">${f?IC('alarma','alm'):ico(t.n)}<span class="tn">${esc(t.n)}</span><b>${f?'+'+durS(-r):mmss(r)}</b><i style="width:${Math.round(fr*100)}%"></i></span>`}).join('');
  const sig=p.sig&&p.sig.length?`<span class="fsig">→ ${esc(p.sig[0].n)}${p.sig.length>1?' +'+(p.sig.length-1):''}</span>`:'';
- const sub=[p.dx?'<span class="dxs">'+esc(p.dx)+'</span>':'',!mio(p)&&p.k?IC('kine')+' '+esc(tituloN(p.k)):'',IC('reloj')+' '+durM(ahora()-p.lleg)].filter(Boolean).join('<i class="sep"></i>');
+ const sub=[p.of&&p.of.a===KINE?'<span class="kof">Pendiente · tocá para aceptar</span>':'',p.dx?'<span class="dxs">'+esc(p.dx)+'</span>':'',!mio(p)&&p.k?IC('kine')+' '+esc(tituloN(p.k)):'',IC('reloj')+' '+durM(ahora()-p.lleg)].filter(Boolean).join('<i class="sep"></i>');
  c.innerHTML=`${lugTag(p.lug)}<div class="fcm"><b class="fn">${esc(p.ap)}</b><small>${sub}</small></div><div class="fts">${ch||'<span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i></span>'}${sig}</div>`;
  c.onclick=()=>{ABIERTO=p.id;render()};lista.appendChild(c)}
 const eqDe=l=>(YO&&YO.equipos&&YO.equipos[l])||'';
@@ -654,7 +665,7 @@ const pcol=p=>{let h=0;const x=String(p.id);for(let i=0;i<x.length;i++)h=(h*31+x
 function tarjeta(p,lista,nro){const c=document.createElement('div');const vivas=p.ter.filter(t=>!t.saq);const alerta=vivas.some(t=>t.min&&resto(t)<=0);
  const pronto=!alerta&&vivas.some(t=>t.min&&resto(t)>0&&resto(t)<=120000);const espera=!p.sal&&!vivas.length;
  c.className='card pcol'+(p.sal?' evo':'')+(alerta?' fin':'')+(pronto?' pronto':'')+(espera?' espera':'');c.style.setProperty('--pc',pcol(p));const mins=Math.floor(((p.sal||ahora())-p.lleg)/60000);
- c.innerHTML=`<div class="ap">${p.sal?'':`<span class="ltb">${lugTag(p.lug)}</span>`}${esc(p.ap)}${!mio(p)?` <span class="kk">${IC('kine')} ${esc(p.k)}</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(eqDe(p.lug)?`<span class="lu lueqs" title="${esc(eqDe(p.lug))}"><span class="lueq">${eqH(eqDe(p.lug))}</span></span>`:'<span></span>')}${p.dx?`<div class="dx">${IC('pendiente')} ${esc(p.dx)}</div>`:''}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">${IC('reloj')} ${durM(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
+ c.innerHTML=`<div class="ap">${p.sal?'':`<span class="ltb">${lugTag(p.lug)}</span>`}${esc(p.ap)}${!mio(p)?` <span class="kk">${IC('kine')} ${esc(p.k)}</span>`:''}${p.of&&p.of.a!==KINE?` <span class="kof">esperando que ${esc(p.of.a)} lo acepte</span>`:''}${espera?' <span class="zz">Esperando… <i>z</i><i>Z</i><i>z</i><i>Z</i></span>':''}</div>${p.sal?(p.lug?`<div class="lu">${nomL(p.lug)}</div>`:'<div></div>'):(eqDe(p.lug)?`<span class="lu lueqs" title="${esc(eqDe(p.lug))}"><span class="lueq">${eqH(eqDe(p.lug))}</span></span>`:'<span></span>')}${p.dx?`<div class="dx">${IC('pendiente')} ${esc(p.dx)}</div>`:''}<div class="meta">${p.sal?`${hm(p.lleg)}–${hm(p.sal)} · ${mins} min`:`Llegó ${hm(p.lleg)} · <b class="tses">${IC('reloj')} ${durM(ahora()-p.lleg)}</b> en sesión`}</div><div></div>`;
  const borrarT=t=>accion('Borraste '+t.n+' de '+p.ap,()=>{const i=p.ter.indexOf(t);if(i>=0)p.ter.splice(i,1);salioMag(p)});
  const hechas=p.ter.filter(t=>t.saq);if(!p.sal&&hechas.length){const d=document.createElement('div');d.className='hechas';hechas.slice().sort((a,b)=>a.ini-b.ini).forEach(t=>{const e=document.createElement('s');e.innerHTML=`✓ ${esc(t.n)} ${durS(t.saq-t.ini)}`;const x=document.createElement('button');x.className='bx';x.title='Borrar (me equivoqué)';x.textContent='✕';x.onclick=()=>borrarT(t);e.appendChild(x);d.appendChild(e)});c.appendChild(d)}
  if(!p.sal&&vivas.length){const T=document.createElement('div');T.className='ters';
@@ -668,6 +679,11 @@ function tarjeta(p,lista,nro){const c=document.createElement('div');const vivas=
   e.appendChild(go);e.appendChild(del);d.appendChild(e)});c.appendChild(d)}
  if(p.sal&&p.ter.length){const d=document.createElement('div');d.className='pills';d.textContent=p.ter.map(t=>t.n+(t.min?' '+Math.round(t.min)+"'":'')).join(' · ');c.appendChild(d)}
  const bl=c.querySelector('.btnl');if(bl)bl.onclick=()=>abrirLug(p);c.querySelector('.ap').onclick=()=>abrirEd(p);{const lb=c.querySelector('.ltb');if(lb)lb.onclick=e=>{e.stopPropagation();abrirLug(p)}}
+ if(p.of&&p.of.a===KINE){c.classList.add('pend');const f=document.createElement('div');f.className='ofr';
+  f.innerHTML=`<span class="ofr-t"><b>Pendiente · te lo pasó ${esc(p.of.de)}</b><small>Tocá el tilde para que quede en tu lista</small></span>`;
+  const a=document.createElement('button');a.className='ofr-si';a.innerHTML='✓ Acepto';a.onclick=e=>{e.stopPropagation();aceptarP(p)};
+  const r=document.createElement('button');r.className='ofr-no';r.textContent='✕';r.title='No lo tomo (vuelve a '+p.of.de+')';r.onclick=e=>{e.stopPropagation();rechazarP(p)};
+  f.appendChild(a);f.appendChild(r);c.insertBefore(f,c.firstChild)}
  const ac=document.createElement('div');ac.className='acc';const bt=(t,cl,f)=>{const b=document.createElement('button');b.textContent=t;if(cl)b.className=cl;b.onclick=f;ac.appendChild(b)};
  if(!p.sal){bt('＋ Terapia','ter2',()=>abrirHoja(p));bt('Fin sesión','fin',()=>finSesion(p));const sp=document.createElement('span');sp.style.flex='1';ac.appendChild(sp);if(COMP)bt('▴','',()=>{ABIERTO=null;render()})}
  else{bt('↩ Volvió','ter2',()=>accion(p.ap+' volvió a sesión',()=>{p.sal=0}));bt('✓ Evolucioné','ev',()=>evolucionar(p))}
@@ -680,10 +696,17 @@ function llenarAcc(){const L=$('accL');if(!$('accO').classList.contains('on')&&a
 $('accX').onclick=cerrarAcc;$('accO').onclick=e=>{if(e.target.id==='accO')cerrarAcc()};
 $('lCons').addEventListener('click',e=>{const pe=e.target.closest('[data-pid]');if(pe){abrirAcc(pe.dataset.pid);return}const c=e.target.closest('.cc[data-l]');if(!c)return;const l=c.dataset.l;
  if(esComp(l)||!ocupado(l)){selL=l;ir('ing')}});
+const OFV=new Set(JSON.parse(localStorage.getItem('kinesa_ofv')||'[]'));
+function ofertas(){if(!KINE)return;let cambio=0;
+ P().forEach(p=>{if(p.of&&p.of.a===KINE){const k=p.id+'@'+p.of.t;if(!OFV.has(k)){OFV.add(k);cambio=1;try{beep()}catch(e){}toast(p.of.de+' te pasó a '+p.ap+': tocá el tilde para aceptarlo')}}
+  if(p.rech&&p.k===KINE){toast(p.rech.por+' no tomó a '+p.ap+': volvió a tu lista');delete p.rech;setTimeout(guardar,0)}});
+ if(cambio)try{localStorage.setItem('kinesa_ofv',JSON.stringify([...OFV].slice(-200)))}catch(e){}}
 function render(){if(accP!==null)setTimeout(llenarAcc,0);
  const A=enSala().filter(visible),E=sinEvo().filter(mio);const nm=enSala().filter(mio).length+sinEvo().filter(mio).length;const n=$('nAct');n.hidden=!nm;n.textContent=nm;
  const otros=[...new Set(P().filter(p=>p.k&&p.k!==KINE).map(p=>p.k))];
+ ofertas();
  if(tabOn('ahora')){const L=$('lAhora');L.innerHTML='';
+
   {const mis=misP(),hoyN=mis.filter(p=>diaDe(p.lleg)===hoy()).length,ses=enSala().filter(mio).length,se=sinEvo().filter(mio).length;
    const d=document.createElement('div');d.className='hoyb';d.innerHTML=`${IC('resumen')} Hoy: <b>${hoyN}</b> atendido${hoyN===1?'':'s'} · <b>${ses}</b> en sesión${se?` · <b>${se}</b> sin evolucionar`:''}`;L.appendChild(d)}
   if(CODE&&otros.length){if(VER!=='yo'&&VER!=='todos'&&!otros.includes(VER))VER='yo';const tb=document.createElement('div');tb.className='kt';
@@ -738,7 +761,7 @@ $('cBox').onchange=()=>{USA=$('cBox').checked;try{localStorage.setItem('kinesa_b
 modoBox();
 $('eCanc').onclick=cerrarEd;$('edO').onclick=e=>{if(e.target.id==='edO')cerrarEd()};
 $('eOk').onclick=()=>{const p=eP;if(!p)return;const ap=$('eAp').value.trim().toUpperCase();if(!ap){toast('Poné el apellido');return}
- const [h,m]=($('eHo').value||'').split(':').map(Number);cerrarEd();const nk=eK;const dx=($('eDx').value||'').trim().slice(0,60);accion((nk&&nk!==(p.k||KINE))?ap+' pasó a '+(nk===KINE?'vos':nk):'Editado '+ap,()=>{p.ap=ap;if(dx)p.dx=dx;else delete p.dx;if(nk)p.k=nk;if(!isNaN(h)){const d=new Date(p.lleg);d.setHours(h,m,0,0);p.lleg=d.getTime()}})};
+ const [h,m]=($('eHo').value||'').split(':').map(Number);cerrarEd();const nk=eK;const dx=($('eDx').value||'').trim().slice(0,60);const pasa=nk&&nk!==(p.k||KINE),deOtro=pasa&&p.k&&KINE&&p.k!==KINE&&nk===KINE;accion(pasa?(deOtro?'Tomaste a '+ap:nk===KINE?ap+' pasó a vos':'Le ofreciste '+ap+' a '+nk+' (tiene que aceptar)'):'Editado '+ap,()=>{p.ap=ap;if(dx)p.dx=dx;else delete p.dx;if(pasa){if(deOtro||nk===KINE){p.k=nk;delete p.of}else ofrecer(p,nk)}if(!isNaN(h)){const d=new Date(p.lleg);d.setHours(h,m,0,0);p.lleg=d.getTime()}})};
 let eConf=0;$('eBorrar').onclick=()=>{const p=eP;if(!p)return;cerrarEd();accion('Borraste a '+p.ap,()=>{p.del=ahora()})};
 // sincronización
 const TOK=()=>localStorage.getItem('kinesa_tok')||'';
@@ -780,7 +803,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='103';
+const KVER='104';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
