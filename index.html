@@ -486,13 +486,24 @@ function dicParse(txt,conAp){
   if(a==='media'&&b==='hora'){w.push('30');ow.push('30');i++;continue}
   if((a==='veinte'||a==='cuarenta')&&b==='y'&&c==='cinco'){w.push(a==='veinte'?'25':'45');ow.push('');i+=2;continue}
   w.push(NUMW[a]!=null?String(NUMW[a]):a);ow.push(ow0[i])}
+ // «paciente de Mauro», «kine Mauro» o «para Mauro»: el paciente va para ese kine
+ let para='';const fuera=new Set();
+ {const yo=KINE?[KINE]:[],cs=[...yo,...companeros()],tk=n=>sinT(n).split(/\s+/).filter(Boolean);
+  const buscar=j=>{for(const c of cs){const t=tk(c);if(t.length&&w[j]===t[0]){let f=j;if(t[1]&&w[j+1]===t[1])f=j+1;return {c,f}}}return null};
+  for(let i=0;i<w.length&&!para;i++){let j=-1,libre=false;
+   if((w[i]==='paciente'||w[i]==='pacientes')&&(w[i+1]==='de'||w[i+1]==='del')){j=i+2;libre=true;if(w[j]==='la'||w[j]==='el')j++}
+   else if(['kine','kinesiologo','kinesiologa','kinesio'].includes(w[i])){j=i+1;libre=true}
+   else if(w[i]==='para'){j=i+1;if(w[j]==='la'||w[j]==='el')j++}
+   if(j<0||!w[j])continue;const m=buscar(j);
+   if(m){para=m.c;for(let q=i;q<=m.f;q++)fuera.add(q)}
+   else if(libre&&/^[a-zñ]{3,}$/.test(w[j])&&!NUMW[w[j]]){para=ow[j].charAt(0).toUpperCase()+ow[j].slice(1).toLowerCase();for(let q=i;q<=j;q++)fuera.add(q)}}}
  // 1º marcamos cada palabra: lugar, terapia, número o nombre — en cualquier orden
  // lugares: cualquier espacio que armó la clínica («mesa de mano 2», «mesa mano 2», «box 5», «pileta», «sala de espera»)
  const NEXO=new Set(['de','del','la','el','las','los','numero','nro','n','num','no','en','nmero']);const sing=x=>x.length>4&&x.endsWith('es')?[x,x.slice(0,-2),x.slice(0,-1)]:x.endsWith('s')?[x,x.slice(0,-1)]:[x];
  const AREAS=LAY().map(a=>({a,keys:new Set(sinT(a.u+' '+a.n).split(/[\s.-]+/).filter(x=>x&&!NEXO.has(x)).flatMap(sing)),ls:LUGS().filter(x=>x.a.id===a.id)}));
  const esClave=(ar,x)=>sing(x).some(v=>ar.keys.has(v));const esTer=x=>DTER.some(([r])=>r.test(x));
  const LUGW=new Set(['lugar','espacio','sector','ubicacion','ubicado','ubicada','va']);const tipo=w.map(()=>'w');let lug=null;const T=[];
- for(let i=0;i<w.length;i++){const k=w[i];if(LUGW.has(k)){tipo[i]='f';continue}
+ for(let i=0;i<w.length;i++){const k=w[i];if(fuera.has(i)){tipo[i]='f';continue}if(LUGW.has(k)){tipo[i]='f';continue}
   const trasLug=(()=>{for(let q=i-1;q>=0&&q>=i-3;q--){if(LUGW.has(w[q]))return true;if(!NEXO.has(w[q]))return false}return false})();
   if(!lug){let mejor=null;for(const ar of AREAS){if(!esClave(ar,k))continue;if(esTer(k)&&!trasLug)continue;let j=i+1,sc=1;while(j<w.length&&(esClave(ar,w[j])||NEXO.has(w[j]))&&!/^\d+$/.test(w[j])){if(esClave(ar,w[j]))sc++;j++}
     const uno=ar.ls.length===1&&ar.ls[0].t==='c';
@@ -509,11 +520,12 @@ function dicParse(txt,conAp){
   return {n:t.n,min:Math.min(min,120)}});
  // 3º lo que sobra es el nombre del paciente, esté donde esté
  const ap=conAp?ow.filter((x,i)=>tipo[i]==='w'&&x).join(' ').toUpperCase():'';
- return {ap,lug,ters}}
+ return {ap,lug,ters,para:para&&para!==KINE?para:''}}
 let dRec=null,dModo=null,dRes=null,dPac=null;
 function dicPrev(){const r=dRes;if(!r){$('dPrev').innerHTML='';$('dOk').disabled=true;return}
  const ya=dPac&&dPac.ter.some(t=>!t.saq);
  let h='';if(dModo==='ing'){h+=`<label class="l">Apellido</label><input class="in" id="dAp" value="${esc(r.ap)}" autocomplete="off" data-lpignore="true" data-1p-ignore>`;
+  if(r.para)h+=`<div class="dfila"><span>Kine</span><b>${dotK(r.para)}${esc(r.para)} <em class="dded">lo dijiste</em></b></div>`;
   if(!r.lug&&selL&&dModo==='ing'){r.lug=selL;r.lugSel=1}const ded=!r.lug&&r.ters.length&&lugDeTer(r.ters[0].n);h+=`<div class="dfila"><span>Lugar</span><b>${ded?esc(nomL(ded))+' <em class="dded">por '+esc(r.ters[0].n)+'</em>':r.lug&&r.lugSel?esc(nomL(r.lug))+' <em class="dded">el que elegiste</em>':r.lug?esc(nomL(r.lug))+(ocupado(r.lug)?' <em class="docu">ocupado · queda sin lugar</em>':''):'<span class="mut">sin lugar (lo elegís después)</span>'}</b></div>`}
  h+=r.ters.length?'<div class="dters">'+r.ters.map((x,i)=>`<div class="dter${i===0&&!ya?' ya':''}"><em>${i+1}</em>${ico(x.n)} <b>${esc(x.n)}</b>${x.min?` <span>${x.min}'</span>`:''}<small>${i===0&&!ya?'arranca ya':'sigue'}</small></div>`).join('')+'</div>':'<div class="mut" style="margin:8px 2px">No escuché ninguna terapia (podés agregarlas después).</div>';
  $('dPrev').innerHTML=h;const a=$('dAp');const ok=()=>{$('dOk').disabled=dModo==='ing'?!(a&&a.value.trim()):!r.ters.length};if(a)a.oninput=ok;ok()}
@@ -539,9 +551,9 @@ if(SRec){$('bDic').hidden=false;$('bDicH').hidden=false}
 $('bDic').onclick=()=>dicAbrir('ing');$('bDicH').onclick=()=>dicAbrir('hoja',hP);$('dMic').onclick=()=>{if($('dicO').classList.contains('esc'))dicTerminar();else dicEscuchar()};
 $('dCanc').onclick=dicCerrar;$('dListo').onclick=()=>dicTerminar();$('dicO').onclick=e=>{if(e.target.id==='dicO')dicCerrar()};
 $('dOk').onclick=()=>{const r=dRes;if(!r)return;let p=dPac;
- if(dModo==='ing'){const ap=($('dAp').value||'').trim().toUpperCase();if(!ap)return;p={id:ahora()*100+Math.floor(Math.random()*100),k:KINE||undefined,ap,lug:r.lug&&(!ocupado(r.lug)||esComp(r.lug))?r.lug:null,lleg:ahora(),sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)]}
+ if(dModo==='ing'){const ap=($('dAp').value||'').trim().toUpperCase();if(!ap)return;p={id:ahora()*100+Math.floor(Math.random()*100),k:(r.para||KINE)||undefined,ap,lug:r.lug&&(!ocupado(r.lug)||esComp(r.lug))?r.lug:null,lleg:ahora(),sal:0,evo:0,ter:[]};S.p.push(p);FREC=[ap,...FREC.filter(n=>n!==ap)]}
  if(!p)return;const ya=p.ter.some(t=>!t.saq);r.ters.forEach((x,i)=>{if(i===0&&!ya)empezarSig(p,x);else(p.sig=p.sig||[]).push({n:x.n,min:x.min})});
- selL=null;guardar();dicCerrar();ir('ahora');toast('✓ '+p.ap+(r.ters.length?' · '+r.ters.map(x=>x.n).join(' → '):''));if(dModo==='ing')pedirNotif();render()};
+ selL=null;guardar();dicCerrar();ir('ahora');if(dModo==='ing'&&r.para)VER=r.para;toast('✓ '+p.ap+(dModo==='ing'&&r.para?' para '+r.para:'')+(r.ters.length?' · '+r.ters.map(x=>x.n).join(' → '):''));if(dModo==='ing')pedirNotif();render()};
 function pedirNotif(){if(NAT)return;try{if(!SUB||('Notification'in window&&Notification.permission==='default'))activarAvisos(false)}catch(e){}}
 // ---- hoja de terapias
 let hP=null,hT=null,hM=null;
@@ -746,7 +758,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='96';
+const KVER='97';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
