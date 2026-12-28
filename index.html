@@ -259,6 +259,23 @@ nav b .ki{width:24px;height:24px;vertical-align:0}nav button.on b .ki{--kio:.32}
 .cc .vac{color:#b3c3c1;font-size:11.5px;font-weight:700;margin:auto}
 .cc:not(.comp) .ccd{flex-direction:column;align-items:flex-start;gap:1px}.cc:not(.comp) .ccd b{font-size:12.5px}
 .cc:not(.comp) .ccd{gap:0!important;padding:2px 7px!important}
+
+/* celus táctiles: botones más fáciles de tocar */
+@media (pointer:coarse){
+ .ter button{min-height:34px;padding:7px 10px;font-size:12.5px}
+ .ter button.bx,.hechas .bx{min-width:32px;min-height:34px;font-size:16px;padding:6px}
+ .kt button{padding:8px 13px}.vista{padding:8px 10px}
+ #para button{min-height:38px}#undoX{min-width:40px;min-height:40px}
+}
+/* celu acostado: menos encabezado y barra, más lugar para la lista */
+@media (orientation:landscape) and (max-height:500px){
+ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+ header{padding-top:calc(env(safe-area-inset-top) + 3px);padding-bottom:3px}header img{width:28px!important;height:26px!important}header h1{font-size:18px}
+ nav button{padding:3px 0 4px;gap:1px}nav button .ki{width:20px;height:20px}
+}
+/* encabezado: que el reloj y los conectados no se partan en renglones */
+header>div:not(.s){flex:1;min-width:0}#hNom{overflow:hidden}#hNom .hg{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#bOn,header .s{flex:none;white-space:nowrap}
 </style></head><body>
 <header><img src="logo.png" alt="" style="width:38px;height:35px"><div><h1 style="line-height:1">Kinesa</h1><div id="hNom"></div></div><button id="bInst" hidden><svg class="ki"><use href="img/iconos.svg#instalar"/></svg><span>Instalar</span></button><button id="bOn" title="Conectados"><span id="onN"><i class="kd on"></i>–</span></button><div class="s"><div id="reloj">--:--</div><div id="fecha" style="font-size:11px"></div></div></header>
 <main>
@@ -434,7 +451,8 @@ function avisosPend(){const L=[];misP().filter(p=>!p.sal).forEach(p=>p.ter.forEa
 let syncK;function syncAvisos(){if(NAT){try{NAT.programar(JSON.stringify(avisosPend().map(a=>({...a,cuando:Math.round(a.cuando-OFF)}))))}catch(e){}}if(!SUB)return;clearTimeout(syncK);syncK=setTimeout(()=>post('sync',{sub:SUB,avisos:avisosPend()}).catch(()=>{}),700)}
 const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function activarAvisos(probar){if(NAT){try{if(probar)NAT.probar();if(!NAT.permisos())NAT.ajustes()}catch(e){}estadoAvisos();return true}try{
- if(!('serviceWorker'in navigator)||!('PushManager'in window)){toast('Este navegador no tiene avisos');return false}
+ const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)){toast(iOS&&!inst?'En iPhone: tocá Compartir → «Agregar a inicio», abrí Kinesa desde ese ícono y activá los avisos ahí':'Este navegador no tiene avisos');return false}
  if(Notification.permission!=='granted'&&(await Notification.requestPermission())!=='granted'){toast('Sin permiso de notificaciones');estadoAvisos();return false}
  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
  if(!s){const k=await fetch('push.php?a=clave').then(r=>r.json());s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k.publica)})}
@@ -453,7 +471,10 @@ const sinEvo=()=>P().filter(p=>p.sal&&!p.evo);
 const ocupado=l=>!!l&&!esComp(l)&&enSala().some(p=>p.lug===l);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>e.classList.remove('on'),1800)}
-let AC;function beep(){try{AC=AC||new AudioContext();const t=AC.currentTime;for(let i=0;i<3;i++){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.0001,t+i*.35);g.gain.exponentialRampToValueAtTime(.4,t+i*.35+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.35+.28);o.start(t+i*.35);o.stop(t+i*.35+.3)}}catch(e){}navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}
+let AC;
+// iPhone: el sonido solo arranca después de un toque; se «desbloquea» con el primer toque en la app
+function desbloquearAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}}
+['touchend','pointerdown','keydown'].forEach(ev=>addEventListener(ev,desbloquearAudio,{once:true,passive:true}));function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime;for(let i=0;i<3;i++){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.0001,t+i*.35);g.gain.exponentialRampToValueAtTime(.4,t+i*.35+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.35+.28);o.start(t+i*.35);o.stop(t+i*.35+.3)}}catch(e){}navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}
 function avisar(p,t){beep();try{if(!SUB&&'Notification'in window&&Notification.permission==='granted'&&document.hidden)navigator.serviceWorker.ready.then(r=>r.showNotification('⏰ Tiempo: '+t.n,{body:p.ap,icon:'icon-192.png',tag:'k'+p.id+'-'+t.ini,vibrate:[400,150,400]}))}catch(e){}}
 // ---- pestañas
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>b.dataset.t==='ing'?(selL=null,abrirIng()):ir(b.dataset.t));
@@ -759,7 +780,7 @@ syUI();if(CODE)setTimeout(sincronizar,300);
 const tituloN=n=>String(n||'').toLowerCase().replace(/(^|[\s.-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const inicialesN=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase()};
 const avatarN=(n,c)=>`<span class="av${c?' '+c:''}">${esc(inicialesN(n))}</span>`;
-const KVER='102';
+const KVER='103';
 // si hay versión nueva en el servidor, se actualiza sola (cuando volvés a la app y no tenés nada abierto)
 async function chkVer(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const m=t.match(/kinesa-v(\d+)/);if(m&&m[1]!==KVER){if(document.querySelector('.ov.on,#hoja.on,#ingO.on,#lugO.on,#dicO.on')){setTimeout(chkVer,20000);return}
  try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}location.reload()}}catch(e){}}
