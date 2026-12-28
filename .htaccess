@@ -17,6 +17,6 @@ RewriteRule ^admin/?$ admin.php [L,QSA]
   Require all denied
 </FilesMatch>
 # que el celu siempre busque la versión nueva de la app
-<FilesMatch "^(index\.html|sw\.js|manifest\.json)$">
+<FilesMatch "^(index\.html|sw\.js|manifest\.json|sw-admin\.js|manifest-admin\.json)$">
   Header set Cache-Control "no-cache"
 </FilesMatch>

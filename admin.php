@@ -50,8 +50,8 @@ if (empty($_SESSION['nk_admin']) && empty($_SESSION['nk_uid']) && $_SERVER['REQU
 $ADM = !empty($_SESSION['nk_uid']) ? (n7q("SELECT * FROM nk_usuarios WHERE id = ? AND rol = 'admin' AND activo = 1", [$_SESSION['nk_uid']])->fetch() ?: null) : null;
 if (!empty($_SESSION['nk_uid']) && !$ADM) unset($_SESSION['nk_uid']);
 if (empty($_SESSION['nk_admin']) && !$ADM) {
-    $nuevo = !$guardada; ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Administración</title><link rel="icon" href="icon-192.png">
-<style>*{box-sizing:border-box;margin:0}body{font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#125b50;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+    $nuevo = !$guardada; ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kinesa Admin</title><meta name="theme-color" content="#102228"><link rel="manifest" href="/manifest-admin.json?v=1"><link rel="icon" href="/admin-192.png?v=1"><link rel="apple-touch-icon" href="/admin-192.png?v=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kinesa Admin"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>*{box-sizing:border-box;margin:0}body{font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(120% 80% at 50% 0%,#1c4b47 0%,#102228 70%);min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px}
 form{background:#f3f6f6;border-radius:18px;padding:22px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px #0005}img{width:64px;align-self:center;background:#125b50;border-radius:14px;padding:6px}
 h1{font-size:19px;text-align:center;color:#17302f}p{font-size:13px;color:#6b8584;text-align:center}label{font-size:12px;font-weight:700;color:#6b8584;text-transform:uppercase}
 input{border:2px solid #d4dfdf;border-radius:10px;padding:11px;font-size:16px;width:100%}input:focus{outline:none;border-color:#14a3a1}button{border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:800;background:#125b50;color:#fff;cursor:pointer}
@@ -65,7 +65,7 @@ input{border:2px solid #d4dfdf;border-radius:10px;padding:11px;font-size:16px;wi
 <label><?= $nuevo ? 'Nueva contraseña' : 'Contraseña' ?></label><input type="password" name="clave" autocomplete="<?= $nuevo ? 'new-password' : 'current-password' ?>" required>
 <?php if ($nuevo): ?><label>Repetir contraseña</label><input type="password" name="clave2" autocomplete="new-password" required><?php endif; ?>
 <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:#17302f;font-weight:600"><input type="checkbox" name="recordar" value="1" style="width:20px;height:20px;accent-color:#125b50" checked> Mantener la sesión en esta PC (30 días)</label>
-<button><?= $nuevo ? 'Crear y entrar' : 'Entrar' ?></button></form></body></html><?php exit;
+<button><?= $nuevo ? 'Crear y entrar' : 'Entrar' ?></button></form><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw-admin.js',{scope:'/admin'}).catch(()=>{});</script></body></html><?php exit;
 }
 $SUPER = !empty($_SESSION['nk_admin']);
 $CL = $SUPER ? ((int)($_GET['cl'] ?? $_SESSION['nk_cl'] ?? 0) ?: null) : (int)$ADM['clinica_id'];
@@ -224,8 +224,8 @@ $nomL = fn($l) => $LUG[$l]['nom'] ?? $l;
 $prom = $tot['min'] ? round(array_sum($tot['min']) / count($tot['min'])) : '–';
 $on = count(array_filter($dev, fn($r) => $est($r) === 'on')); $aus = count(array_filter($dev, fn($r) => $est($r) === 'aus'));
 $csrf = n7csrf(); $mask = fn($c) => substr($c, 0, 3) . '··-··' . substr($c, -2);
-?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kinesa · Administración</title>
-<link rel="icon" href="icon-192.png">
+?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kinesa Admin</title>
+<meta name="theme-color" content="#102228"><link rel="manifest" href="/manifest-admin.json?v=1"><link rel="icon" href="/admin-192.png?v=1"><link rel="apple-touch-icon" href="/admin-192.png?v=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kinesa Admin"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef3f2;color:#17302f}
 header{background:#125b50;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px}header img{width:34px}header h1{font-size:19px}header .s{margin-left:auto;font-size:12.5px;opacity:.85;text-align:right}
@@ -293,11 +293,67 @@ tr.movida td{animation:movF .7s ease-out}@keyframes movF{from{background:#e3f4ee
 .apa{display:inline-grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center}.apa .ki{grid-row:span 2;width:20px;height:20px;color:#0f5a4c}.apa small{color:#6b8584;font-size:11.5px}
 .trd{display:flex;gap:10px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}.trc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;font-size:11.5px}.trc b{font-size:12px}.trc span{color:#17302f;font-weight:700}.trc small{color:#8a9b9a}
 .trb{width:28px;height:90px;background:#eef4f3;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}.trb i{display:block;width:100%;background:linear-gradient(#1fa58c,#0f5a4c);border-radius:6px 6px 0 0}
+
+/* ===== Kinesa Admin: app instalable + diseño responsive ===== */
+html{-webkit-text-size-adjust:100%}body{min-height:100dvh}
+header{background:#102228;position:sticky;top:0;z-index:30;padding:calc(12px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 12px calc(18px + env(safe-area-inset-left));flex-wrap:wrap;box-shadow:0 2px 12px #0003}
+header img{width:32px;height:auto}header .s{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.instalar{margin-left:auto;background:#e07a3a;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}.instalar[hidden]{display:none}.instalar:not([hidden])+.s{margin-left:10px}
+.tabs{position:sticky;top:var(--hh,62px);z-index:20;background:#eef3f2;padding-top:10px;padding-bottom:6px;margin-top:0}
+.tabs a{transition:background .15s,color .15s}.tabs a:hover{background:#e3f3f2}.tabs a.on:hover{background:#125b50}
+section{overflow:hidden}.tab section{min-width:0}
+button,.sec,select{min-height:34px}
+@media (display-mode: standalone){.instalar{display:none!important}}
+/* tablet */
+@media (max-width:900px){main{padding:12px}.kp{grid-template-columns:repeat(3,1fr)}}
+/* celular */
+@media (max-width:700px){
+ body{font-size:15px}
+ header{padding:calc(10px + env(safe-area-inset-top)) 14px 10px;gap:8px}header h1{font-size:17px}header img{width:28px}
+ header .s{font-size:12px}
+ .clsel{order:5;flex-basis:100%;margin:2px 0 0}.clsel select{width:100%;padding:9px 10px;background:#ffffff1a}
+ .instalar{padding:7px 10px;font-size:12px}
+ /* solapas abajo, como app */
+ .tabs{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#102228;flex-wrap:nowrap;overflow-x:auto;gap:2px;box-shadow:0 -4px 16px #0003;scrollbar-width:none;justify-content:space-between}
+ .tabs::-webkit-scrollbar{display:none}
+ .tabs a{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;background:none;color:#9fc4bd;box-shadow:none;padding:6px 2px;font-size:10.5px;font-weight:700;border-radius:12px;justify-content:center;letter-spacing:-.2px}
+ .tabs a .tl{font-size:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tabs a .tl::after{content:attr(data-c);font-size:10.5px}
+ .tabs a .ki{width:22px;height:22px}.tabs a.on{background:#ffffff14;color:#fff}.tabs a:hover{background:#ffffff0d}
+ main{padding:10px 10px calc(86px + env(safe-area-inset-bottom));gap:10px}
+ section{padding:12px;border-radius:14px}section h2{font-size:15px;flex-wrap:wrap}
+ .kp{grid-template-columns:1fr 1fr;gap:8px}.kp b{font-size:22px}
+ .two{gap:10px}.fis{grid-template-columns:1fr}
+ .fg input,.fg select,.fg textarea,.inl input,.inl select,table.lay input,table.lay select,.eqg input{font-size:16px}
+ .fila3{grid-template-columns:1fr}button.prim{justify-self:stretch;padding:13px}
+ .mind{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.mcomp{grid-template-columns:1fr}
+ .mapa2>.mtit,.mapa2>.mg{margin-left:10px;margin-right:10px}
+ .invs{grid-template-columns:1fr}
+ .eqg{grid-template-columns:1fr}
+ .gpie{flex-direction:column;align-items:stretch}
+ #qrO>div{margin:16px}
+ /* tablas → tarjetas */
+ table.rt,table.rt tbody{display:block}
+ table.rt tr.rh{display:none}
+ table.rt tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 2px;border-bottom:1px solid #e6eeed}
+ table.rt tr:last-child{border-bottom:0}
+ table.rt td{display:block;border:0;padding:0;font-size:14px;min-width:0;overflow-wrap:anywhere}
+ table.rt td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:800;color:#8aa09e;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+ table.rt td:first-child{grid-column:1/-1;font-size:15px}table.rt td:first-child::before{display:none}
+ table.rt td[colspan]{grid-column:1/-1}table.rt td[colspan]::before{display:none}
+ table.rt td.acc2,table.rt td.full{grid-column:1/-1;white-space:normal}
+ table.rt td.acc2 .inl{margin:2px 4px 2px 0}
+ table.rt td:empty{display:none}
+ table.lay.rt tr{grid-template-columns:1fr 1fr;background:#f6f9f9;border-radius:12px;padding:10px;margin-bottom:8px;border:0}
+ table.lay.rt td.ord{grid-column:1/-1;display:flex;gap:4px}table.lay.rt td.ord::before{display:none}
+ .trc{min-width:52px}
+}
+@media (max-width:380px){.kp b{font-size:20px}.tabs a .tl::after{font-size:9.5px}.tabs a .ki{width:20px;height:20px}}
 </style></head><body>
 <header><img src="logo.png" alt=""><h1>Kinesa · <?= $SUPER ? 'Superadmin' : 'Admin' ?></h1>
 <?php if ($SUPER): ?><form method="get" class="clsel"><select name="cl" onchange="this.form.submit()"><option value="0">Todas las clínicas</option><?php foreach ($clinicas as $c): ?><option value="<?= (int)$c['id'] ?>"<?= $CL === (int)$c['id'] ? ' selected' : '' ?>><?= $h($c['nombre']) ?></option><?php endforeach; ?></select></form><?php else: ?><span class="clsel" style="font-weight:700"><?= $IC('clinica') ?> <?= $h($clNom) ?></span><?php endif; ?>
-<div class="s"><?= $h($yo['nombre']) ?> · <a href="/admin?salir=1" style="color:#fff">salir</a><br><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
-<nav class="tabs"><a href="#consultorio"><?= $IC('consultorio') ?> Consultorio</a><a href="#resumen"><?= $IC('resumen') ?> Resumen</a><a href="#kines"><?= $IC('kine') ?> Kines</a><a href="#grupos"><?= $IC('grupo') ?> Grupos</a><a href="#fisios"><?= $IC('celular') ?> Dispositivos</a><?php if ($SUPER): ?><a href="#clinicas"><?= $IC('clinica') ?> Clínicas</a><a href="#servidor"><?= $IC('servidor') ?> Servidor</a><?php endif; ?></nav>
+<button type="button" id="instalar" class="instalar" hidden><?= $IC('celular') ?> Instalar app</button>
+<div class="s"><span class="quien"><?= $h($yo['nombre']) ?> · <a href="/admin?salir=1" style="color:#fff">salir</a></span><span class="mut" style="color:#fffb" id="vivo">en vivo</span></div></header>
+<nav class="tabs"><a href="#consultorio"><?= $IC('consultorio') ?> <span class="tl" data-c="Inicio">Consultorio</span></a><a href="#resumen"><?= $IC('resumen') ?> <span class="tl" data-c="Resumen">Resumen</span></a><a href="#kines"><?= $IC('kine') ?> <span class="tl" data-c="Kines">Kines</span></a><a href="#grupos"><?= $IC('grupo') ?> <span class="tl" data-c="Grupos">Grupos</span></a><a href="#fisios"><?= $IC('celular') ?> <span class="tl" data-c="Aparatos">Dispositivos</span></a><?php if ($SUPER): ?><a href="#clinicas"><?= $IC('clinica') ?> <span class="tl" data-c="Clínicas">Clínicas</span></a><a href="#servidor"><?= $IC('servidor') ?> <span class="tl" data-c="Servidor">Servidor</span></a><?php endif; ?></nav>
 <main>
 <?php if ($ok): ?><div class="ok"><?= $h($ok) ?></div><?php endif; ?>
 <?php if ($link): ?><section class="lnk"><h2><span class="kb"><?= $IC('link') ?></span> Link para <?= $h($link['n']) ?> <span class="mut">· usuario «<?= $h($link['u']) ?>»</span></h2>
@@ -543,13 +599,30 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if
 let vivoBusy=0;async function vivo(){if(document.hidden||vivoBusy||document.getElementById('qrO').style.display==='flex')return;vivoBusy=1;try{const r=await fetch('/admin',{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw 0;const d=new DOMParser().parseFromString(await r.text(),'text/html');
  if(!d.querySelector('.tabs')){location.reload();return}
  document.querySelectorAll('.tab').forEach(t=>{const n=d.getElementById(t.id);if(!n)return;if(t.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(t.querySelector('form[data-sucio]'))return;
-  const abiertos=[...t.querySelectorAll('details')].map(x=>x.open);if(t.innerHTML!==n.innerHTML){t.innerHTML=n.innerHTML;t.querySelectorAll('details').forEach((x,i)=>{if(abiertos[i])x.open=true})}});
+  const abiertos=[...t.querySelectorAll('details')].map(x=>x.open);if(t.dataset.crudo!==n.innerHTML){t.dataset.crudo=n.innerHTML;t.innerHTML=n.innerHTML;etiquetar(t);t.querySelectorAll('details').forEach((x,i)=>{if(abiertos[i])x.open=true})}});
  const v=document.getElementById('vivo');if(v)v.textContent='en vivo · '+new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});tic()}catch(e){const v=document.getElementById('vivo');if(v)v.textContent='sin conexión, reintentando…'}vivoBusy=0}
 // formularios a medio editar: no los pisa la actualización en vivo
 document.addEventListener('input',e=>{const f=e.target.form;if(f)f.dataset.sucio=1});document.addEventListener('change',e=>{const f=e.target.form;if(f)f.dataset.sucio=1});
 // mover áreas ▲▼
 document.addEventListener('click',e=>{const b=e.target.closest('.mv');if(!b)return;const tr=b.closest('tr'),tb=tr.parentNode;const filas=[...tb.querySelectorAll('tr')].filter(x=>!x.querySelector('th'));const i=filas.indexOf(tr),j=i+(+b.dataset.d);if(j<0||j>=filas.length)return;
  if(+b.dataset.d<0)tb.insertBefore(tr,filas[j]);else tb.insertBefore(tr,filas[j].nextSibling);tr.classList.remove('movida');void tr.offsetWidth;tr.classList.add('movida');const f=tr.closest('form');if(f){f.dataset.sucio=1;const g=f.querySelector('.prim');if(g)g.textContent='Guardar espacios (cambiaste el orden)'}});
+
+// ---- tablas → tarjetas en el celu: cada celda lleva el nombre de su columna
+function etiquetar(raiz){(raiz||document).querySelectorAll('table').forEach(tb=>{const hr=[...tb.rows].find(r=>r.querySelector('th'));if(!hr){tb.classList.add('rt');return}
+ tb.classList.add('rt');hr.classList.add('rh');const ls=[...hr.cells].map(c=>c.textContent.trim());
+ [...tb.rows].forEach(r=>{if(r===hr)return;let i=0;[...r.cells].forEach(c=>{if(ls[i]&&!c.hasAttribute('colspan'))c.dataset.l=ls[i];else if(!ls[i])c.classList.add('full');i+=c.colSpan||1})})})}
+etiquetar();
+// ---- alto del encabezado para que las solapas queden pegadas debajo
+function altoHeader(){const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')}
+addEventListener('resize',altoHeader);altoHeader();
+// ---- app instalable (separada de la app de los kines)
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw-admin.js',{scope:'/admin'}).catch(()=>{});
+let instalarEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalarEv=e;const b=document.getElementById('instalar');if(b){b.hidden=false;altoHeader()}});
+document.getElementById('instalar')?.addEventListener('click',async()=>{if(!instalarEv)return;instalarEv.prompt();try{await instalarEv.userChoice}catch(e){}instalarEv=null;document.getElementById('instalar').hidden=true;altoHeader()});
+addEventListener('appinstalled',()=>{const b=document.getElementById('instalar');if(b)b.hidden=true;altoHeader()});
+// la solapa elegida: al cambiar, arriba de todo
+addEventListener('hashchange',()=>scrollTo({top:0}));
+try{history.scrollRestoration='manual'}catch(e){}addEventListener('load',()=>setTimeout(()=>scrollTo(0,0),0));
 setInterval(vivo,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)vivo()});
 </script>
 </body></html>
