@@ -1,4 +1,4 @@
-const C='kinesa-v106',F=['inicio','index.html','manifest.json','icon-192.png','icon-512.png','logo.png','icon-mask.png','img/iconos.svg'];
+const C='kinesa-v107',F=['inicio','index.html','manifest.json','icon-192.png','icon-512.png','logo.png','icon-mask.png','img/iconos.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const pa=new URL(e.request.url).pathname;if(pa==='/admin'||pa.startsWith('/admin/')||pa.startsWith('/admin.php')||pa.startsWith('/admin-')||pa==='/sw-admin.js'||pa==='/manifest-admin.json')return;   // el panel tiene su propia app
